@@ -1,0 +1,2403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>5S Auditor Portal — Plant & Position Auto-Audit</title>
+<script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=s06yhHEBUcf1axrd8z40XkrXiGh-DqP6cC3eRSylYSglfd-2LEFI3IQ3D8dLzcvo1yg88_x6ONAB18nzUhwF_SGTjFw6R1yeE0aF0L1PMPVM_nGE0VOWkPOQWZ1yTUgZvDSfI0u6DdZ9VGhy_zZW8geoDyBAwi2p2RCNUSOIRhuJYY52onNdbfnkCO1Ng1m1cC83Q43KOM_JuKln2YugRWgYlQ93URG-GJoGbEJo6UNVjvKuQ0V0mUZi237CuIJFIJjKL9PjgzQFxQjfZJcPAMRyd4vp0qtZbaiYsx__T6JKf1k-wNzI8A_EPDo3hhRGRz66KGZ994RTJFLoDsDJ9eYutLZ4GYnKPKr52fsbawc" charset="UTF-8"></script><style>
+  :root {
+    --bg: #eef4fa;
+    --card: #ffffff;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: #cbd5e1;
+    --navy: #0f3d6e;
+    --blue: #15518e;
+    --accent: #0284c7;
+    --ok: #16a34a;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: linear-gradient(180deg, #e2ecf7 0%, #f5f8fc 100%);
+    color: var(--ink);
+    min-height: 100vh;
+    padding-bottom: 84px;
+  }
+
+  .topbar {
+    background: linear-gradient(90deg, #0c2c4e 0%, #15518e 100%);
+    color: #fff;
+    padding: 12px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 4px 16px rgba(12, 44, 78, 0.22);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+
+  .brand-title {
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 0.3px;
+  }
+
+  .brand-sub {
+    font-size: 11.5px;
+    color: #bae6fd;
+  }
+
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 42px;
+  }
+  .btn-primary { background: #0284c7; color: #fff; }
+  .btn-yellow { background: #facc15; color: #0f172a; }
+  .btn-light { background: #fff; color: #0f172a; border: 1.5px solid var(--line); }
+  .btn-cam { background: #0f3d6e; color: #fff; }
+  .btn-danger { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; padding: 6px 10px; min-height: 32px; font-size: 11.5px; }
+
+  .container {
+    max-width: 1200px;
+    margin: 16px auto 28px;
+    padding: 0 12px;
+    display: grid;
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 16px;
+    align-items: start;
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1.5px solid #b8cde3;
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: 0 8px 24px rgba(15,23,42,0.07);
+  }
+
+  .panel-title {
+    margin: 0 0 4px;
+    font-size: 17px;
+    font-weight: 900;
+    color: var(--navy);
+  }
+
+  .panel-desc {
+    margin: 0 0 14px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .selector-pair {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    background: #f0f7ff;
+    border: 1.5px solid #93c5fd;
+    border-radius: 12px;
+    padding: 12px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .field.full { grid-column: 1 / -1; }
+
+  .field label {
+    font-size: 12.5px;
+    font-weight: 900;
+    color: #0f3d6e;
+  }
+
+  .field select, .field textarea {
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-family: inherit;
+    color: #0f172a;
+    background: #fff;
+    min-height: 44px;
+  }
+
+  .fixed-summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .fixed-card {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 11px;
+    padding: 10px 12px;
+  }
+
+  .fixed-k {
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #64748b;
+  }
+
+  .fixed-v {
+    font-size: 14px;
+    font-weight: 900;
+    color: #0f172a;
+    margin-top: 3px;
+  }
+
+  .fixed-sub {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #0369a1;
+    margin-top: 2px;
+  }
+
+  .checklist-box {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 12px;
+    margin-top: 14px;
+  }
+
+  .checklist-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 900;
+    color: #0f3d6e;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .check-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    align-items: center;
+    padding: 11px 12px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    margin-bottom: 9px;
+  }
+
+  .check-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.35;
+  }
+
+  .score-pills {
+    display: flex;
+    gap: 8px;
+  }
+
+  .pill-btn {
+    border: 2px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+    font-weight: 900;
+    font-size: 14px;
+    width: 42px;
+    height: 40px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .pill-btn.active-0 { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+  .pill-btn.active-3 { background: #fef9c3; border-color: #eab308; color: #854d0e; }
+  .pill-btn.active-5 { background: #dcfce7; border-color: #22c55e; color: #166534; }
+
+  .camera-box {
+    background: #f8fafc;
+    border: 1.5px dashed #0284c7;
+    border-radius: 12px;
+    padding: 12px;
+    margin-top: 14px;
+  }
+
+  .cam-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .cam-thumbs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .cam-thumb {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .cam-thumb img {
+    width: 100%;
+    height: 88px;
+    object-fit: cover;
+  }
+
+  .cam-thumb-foot {
+    padding: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10.5px;
+    color: #475569;
+  }
+
+  .remarks-box {
+    margin-top: 14px;
+  }
+
+  .sticky-footer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: #0f3d6e;
+    color: #fff;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.24);
+    z-index: 45;
+  }
+
+  .sticky-score {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .sticky-pct {
+    font-size: 22px;
+    font-weight: 900;
+    color: #fde047;
+  }
+
+  .sticky-pts {
+    font-size: 12px;
+    color: #bae6fd;
+    font-weight: 700;
+  }
+
+  .sticky-btns {
+    display: flex;
+    gap: 8px;
+  }
+
+  .zone-map-wrap {
+    margin-top: 10px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 8px;
+    position: relative;
+  }
+  .zone-map-wrap img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 6px;
+  }
+  .map-smiley-layer {
+    position: absolute;
+    inset: 8px;
+    pointer-events: none;
+  }
+  .map-smiley-badge {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 5.6%;
+    aspect-ratio: 1 / 1;
+    min-width: 20px;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 2px solid #16a34a;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    line-height: 1;
+    animation: smileyPop 0.28s ease-out;
+  }
+  @keyframes smileyPop {
+    0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0; }
+    100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  }
+
+  .sched-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    margin-bottom: 6px;
+    gap: 8px;
+  }
+  .sched-row.today-hit {
+    background: #dcfce7;
+    border-color: #86efac;
+    font-weight: 800;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 78px;
+    right: 16px;
+    background: #0f172a;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.2s ease;
+    z-index: 300;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .audit-locked-banner {
+    display: none;
+    background: #fef2f2;
+    border: 1.5px solid #fca5a5;
+    color: #991b1b;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-top: 12px;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.45;
+  }
+  .audit-locked-banner.show {
+    display: block;
+  }
+  .audit-locked-sub {
+    font-size: 12px;
+    font-weight: 600;
+    color: #7f1d1d;
+    margin-top: 3px;
+  }
+  .is-audit-locked .pill-btn:disabled,
+  .is-audit-locked button.btn-cam:disabled,
+  .is-audit-locked button.btn-light:disabled,
+  .is-audit-locked button.btn-primary:disabled,
+  .is-audit-locked textarea:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .audit-locked-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .btn-unlock {
+    background: #ffffff;
+    color: #991b1b;
+    border: 1.5px solid #f87171;
+    border-radius: 9px;
+    padding: 7px 11px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .btn-unlock:hover {
+    background: #fee2e2;
+  }
+
+  .login-modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.58);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .login-modal-backdrop.open {
+    display: flex;
+  }
+  .login-modal-card {
+    background: #ffffff;
+    border: 1.5px solid #b8cde3;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 400px;
+    padding: 20px;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28);
+  }
+  .login-modal-title {
+    margin: 0 0 4px;
+    font-size: 17px;
+    font-weight: 900;
+    color: var(--navy);
+  }
+  .login-modal-sub {
+    margin: 0 0 14px;
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+  .login-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .login-field label {
+    font-size: 12px;
+    font-weight: 800;
+    color: #0f3d6e;
+  }
+  .login-field input {
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-family: inherit;
+    color: #0f172a;
+    background: #fff;
+    min-height: 42px;
+  }
+  .login-field input:focus {
+    outline: none;
+    border-color: #0284c7;
+  }
+  .login-error {
+    display: none;
+    background: #fef2f2;
+    border: 1px solid #fca5a5;
+    color: #991b1b;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px 10px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+  }
+  .login-error.show {
+    display: block;
+  }
+  .login-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .login-hint {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed #cbd5e1;
+    font-size: 11px;
+    color: #64748b;
+    line-height: 1.45;
+  }
+
+  @media (max-width: 960px) {
+    .container { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 640px) {
+    .selector-pair { grid-template-columns: 1fr; }
+    .fixed-summary { grid-template-columns: 1fr; }
+    .check-row {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .score-pills {
+      justify-content: flex-end;
+    }
+    .pill-btn {
+      width: 48px;
+      height: 42px;
+      font-size: 15px;
+    }
+  }
+
+  /* Page-open mandatory session lock */
+  body.is-session-locked .topbar,
+  body.is-session-locked .container,
+  body.is-session-locked .sticky-footer {
+    filter: blur(6px);
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .session-gate-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(12, 44, 78, 0.75);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 9999;
+  }
+
+  body.is-session-locked .session-gate-backdrop {
+    display: flex;
+  }
+
+  .session-gate-card {
+    width: 100%;
+    max-width: 410px;
+    background: #ffffff;
+    border: 1.5px solid #93c5fd;
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 22px 50px rgba(12, 44, 78, 0.35);
+  }
+
+  .session-gate-title {
+    margin: 0 0 4px;
+    font-size: 18px;
+    font-weight: 900;
+    color: var(--navy);
+  }
+
+  .session-gate-sub {
+    margin: 0 0 14px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  /* User management modal & session badge */
+  .session-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(186, 230, 253, 0.45);
+    color: #fff;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .user-mgmt-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.58);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 120;
+    overflow-y: auto;
+  }
+
+  .user-mgmt-backdrop.open {
+    display: flex;
+  }
+
+  .user-mgmt-card {
+    width: 100%;
+    max-width: 820px;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: #ffffff;
+    border: 1.5px solid #93c5fd;
+    border-radius: 14px;
+    padding: 18px;
+    box-shadow: 0 20px 44px rgba(15, 23, 42, 0.28);
+  }
+
+  .user-mgmt-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .user-form-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    background: #f0f7ff;
+    border: 1.5px solid #bfdbfe;
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 14px;
+  }
+
+  .user-form-grid .field input,
+  .user-form-grid .field select {
+    border: 1.5px solid var(--line);
+    border-radius: 9px;
+    padding: 8px 10px;
+    font-size: 13px;
+    background: #fff;
+    color: var(--ink);
+  }
+
+  .user-table-wrap {
+    overflow-x: auto;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+  }
+
+  table.user-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+
+  table.user-table th,
+  table.user-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  table.user-table th {
+    background: #eff6ff;
+    color: var(--navy);
+    font-weight: 800;
+  }
+
+  .status-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+  }
+
+  .status-active {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  .status-disabled {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+
+  @media (max-width: 720px) {
+    .user-form-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .user-form-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .pwd-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(12, 44, 78, 0.82);
+    backdrop-filter: blur(5px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 10000;
+  }
+  .pwd-modal-backdrop.open {
+    display: flex;
+  }
+  .pwd-modal-card {
+    width: 100%;
+    max-width: 420px;
+    background: #ffffff;
+    border: 1.5px solid #93c5fd;
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 22px 50px rgba(12, 44, 78, 0.35);
+  }
+  .pwd-strength-note {
+    font-size: 11.5px;
+    color: #475569;
+    margin-top: -6px;
+    margin-bottom: 12px;
+    line-height: 1.4;
+  }
+  .file-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+  .cam-label { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+  #uploadPhotosBtn { display: none; margin-top: 8px; width: 100%; justify-content: center; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div>
+    <div class="brand-title">5S Auditor Portal</div>
+    <div class="brand-sub">Plant &amp; Position Auto-Audit</div>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+    <button type="button" class="btn btn-light" id="manageUsersBtn" onclick="openUserMgmtModal()" style="display:none;">Manage Users</button>
+    <span class="session-badge" id="sessionUserBadge" style="display:none;"></span>
+    <button type="button" class="btn btn-light" id="logoutBtn" onclick="logoutPortalSession()" style="display:none;">Logout</button>
+  </div>
+</header>
+
+<main class="container">
+  <section class="panel">
+    <h1 class="panel-title">Daily 5S Checklist Audit</h1>
+    <p class="panel-desc">Choose your <strong>Plant</strong> and <strong>Position</strong> to load today's scheduled zone, score each point, and snap photos.</p>
+
+    <form id="auditorForm" onsubmit="submitAudit(event)">
+      <div class="selector-pair">
+        <div class="field">
+          <label for="aPlant">1. Plant</label>
+          <select id="aPlant" onchange="onPlantOrPositionChange()">
+            <option value="FAC-1">Plant 1</option>
+            <option value="FAC-2">Plant 2</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="aPosition">2. Position</label>
+          <select id="aPosition" onchange="onPlantOrPositionChange()"></select>
+        </div>
+      </div>
+
+      <div class="fixed-summary">
+        <div class="fixed-card">
+          <div class="fixed-k">Audit Date &amp; Week</div>
+          <div class="fixed-v" id="fixedDateText">05-12-2026</div>
+          <div class="fixed-sub" id="fixedWeekText">Week 49</div>
+        </div>
+
+        <div class="fixed-card">
+          <div class="fixed-k">Audit Day</div>
+          <div class="fixed-v" id="fixedDayText">DAY-6</div>
+          <div class="fixed-sub" id="fixedDayNameText">Saturday</div>
+        </div>
+
+        <div class="fixed-card">
+          <div class="fixed-k">Assigned Zone &amp; Section</div>
+          <div class="fixed-v" id="fixedZoneText">ZONE E</div>
+          <div class="fixed-sub" id="fixedSectionText">Half Production Lines</div>
+        </div>
+      </div>
+
+      <div class="audit-locked-banner" id="auditLockedBanner" role="status" aria-live="polite">
+        <div class="audit-locked-row">
+          <div>
+            <div id="auditLockedTitle">🔒 Today's audit is already submitted and locked for this position.</div>
+            <div class="audit-locked-sub" id="auditLockedDetail">You cannot submit another audit for this plant, position, and day.</div>
+          </div>
+          <button type="button" class="btn-unlock" onclick="openUnlockLoginModal()">🔓 Unlock (Login)</button>
+        </div>
+      </div>
+
+      <div class="checklist-box">
+        <div class="checklist-head">
+          <span id="checklistHeading">Checklist Items (0 / 3 / 5)</span>
+          <span id="rawPointsSummary">0 / 0 pts</span>
+        </div>
+        <div id="checklistItemsContainer"></div>
+      </div>
+
+      <div class="camera-box">
+        <div style="font-weight:900;font-size:13px;color:#0f3d6e;">Audit Photos (Camera / Gallery)</div>
+        <div style="font-size:11.5px;color:#475569;margin-top:2px;">
+          Take a photo with phone camera or attach images for <strong id="photoZoneLabel">ZONE E</strong>.
+        </div>
+
+        <input type="file" id="cameraCaptureInput" class="file-hidden" accept="image/*" capture="environment" onchange="handlePhotoFiles(this.files, this)" />
+        <input type="file" id="galleryPickInput" class="file-hidden" accept="image/*" multiple onchange="handlePhotoFiles(this.files, this)" />
+
+        <div class="cam-actions">
+          <label class="btn btn-cam cam-label" for="cameraCaptureInput" onclick="return guardPhotoPick(event)">📷 Open Camera</label>
+          <label class="btn btn-light cam-label" for="galleryPickInput" onclick="return guardPhotoPick(event)">🖼 Add Images</label>
+        </div>
+        <div style="font-size:11px;color:#64748b;margin-top:6px;">Max 6 photos. They are uploaded when you submit the audit. If today's audit is already submitted, press "Upload Photos" below.</div>
+        <div id="inAppBrowserWarn" style="display:none;font-size:11.5px;font-weight:800;color:#b91c1c;margin-top:6px;">⚠ Camera may not work inside this app. Open this page in Chrome (Android) or Safari (iPhone).</div>
+        <button type="button" class="btn btn-primary" id="uploadPhotosBtn" onclick="uploadPhotosToTodayAudit()">⬆ Upload Photos to Today's Audit</button>
+
+        <div class="cam-thumbs" id="attachedPhotosList"></div>
+      </div>
+
+      <div class="remarks-box field">
+        <label for="aRemarks">Remarks (Optional)</label>
+        <textarea id="aRemarks" rows="2" placeholder="Quick audit note..."></textarea>
+      </div>
+    </form>
+  </section>
+
+  <aside class="panel">
+    <h2 class="panel-title">Today's Position Schedule</h2>
+    <p class="panel-desc">Scheduled zones for your selected position.</p>
+    <div id="scheduleMatrix"></div>
+
+    <h2 class="panel-title" style="margin-top:16px;">Zone Layout Map</h2>
+    <div class="zone-map-wrap">
+      <img id="zoneLayoutImg" src="data:image/png;base64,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" alt="5S Zone Layout Map" />
+      <div class="map-smiley-layer" id="mapSmileyLayer" aria-hidden="true"></div>
+    </div>
+  </aside>
+</main>
+
+<div class="sticky-footer">
+  <div class="sticky-score">
+    <span class="sticky-pct" id="calcScoreDisplay">0%</span>
+    <span class="sticky-pts" id="stickyPtsLabel">0 / 0 pts</span>
+  </div>
+  <div class="sticky-btns">
+    <button type="button" class="btn btn-light" id="resetZeroBtn" onclick="setAllItems(0)">Reset 0</button>
+    <button type="button" class="btn btn-primary" id="submitAuditBtn" onclick="document.getElementById('auditorForm').requestSubmit()">Submit Audit</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="login-modal-backdrop" id="unlockLoginModal" role="dialog" aria-modal="true" aria-labelledby="unlockModalTitle">
+  <div class="login-modal-card">
+    <h3 class="login-modal-title" id="unlockModalTitle">Admin / Supervisor Login</h3>
+    <p class="login-modal-sub" id="unlockModalSub">Enter Login ID and Password to unlock today's submitted audit.</p>
+    <form id="unlockLoginForm" onsubmit="verifyUnlockLogin(event)">
+      <div class="login-field">
+        <label for="unlockLoginId">Login ID</label>
+        <input type="text" id="unlockLoginId" autocomplete="username" placeholder="Enter Login ID" required />
+      </div>
+      <div class="login-field">
+        <label for="unlockPassword">Password</label>
+        <input type="password" id="unlockPassword" autocomplete="current-password" placeholder="Enter Password" required />
+      </div>
+      <div class="login-error" id="unlockLoginError">Invalid Login ID or Password.</div>
+      <div class="login-modal-actions">
+        <button type="button" class="btn btn-light" onclick="closeUnlockLoginModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Unlock Audit</button>
+      </div>
+    </form>
+    <div class="login-hint">
+      Authorized Admin or Supervisor credentials are required to unlock a submitted daily audit.
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = "FIVE_S_AUDIT_SHEET_V3";
+const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz4IZNYHOm6pzcDFTbiiRY3nw_x5Jfi7dqZX9NaVf2C5zvkqGFqHJo_Wf80RE-tWsNC/exec";
+const DEFAULT_DAYS = ["DAY-1", "DAY-2", "DAY-3", "DAY-4", "DAY-5", "DAY-6"];
+
+const ZONE_META = [
+  { id: "ZONE A", label: "ZONE A", area: "Printing Section" },
+  { id: "ZONE B", label: "ZONE B", area: "Fabric Warehouse" },
+  { id: "ZONE C", label: "ZONE C", area: "Cutting & Numbering" },
+  { id: "ZONE D & J", label: "ZONE D & J", area: "Supermarket & FG" },
+  { id: "ZONE E", label: "ZONE E", area: "Half Production Lines" },
+  { id: "ZONE F", label: "ZONE F", area: "Half Production Lines" },
+  { id: "ZONE G", label: "ZONE G", area: "Sub Store" },
+  { id: "ZONE H", label: "ZONE H", area: "Iron & Packing" }
+];
+
+const SCHEDULE_DAYS = ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"];
+
+const POSITION_SCHEDULES = {
+  "FAC-1": {
+    "HRM": { title: "HRM", auditorName: "HRM", dayZones: ["ZONE A", "ZONE H", "ZONE G", "ZONE F", "ZONE E", "ZONE D & J"] },
+    "HSE": { title: "HSE", auditorName: "HSE", dayZones: ["ZONE B", "ZONE A", "ZONE H", "ZONE G", "ZONE F", "ZONE E"] },
+    "SECURITY HEAD": { title: "SECURITY HEAD", auditorName: "SECURITY HEAD", dayZones: ["ZONE C", "ZONE B", "ZONE A", "ZONE H", "ZONE G", "ZONE F"] },
+    "FM": { title: "FM", auditorName: "FM", dayZones: ["ZONE D & J", "ZONE C", "ZONE B", "ZONE A", "ZONE H", "ZONE G"] },
+    "IEM": { title: "IEM", auditorName: "IEM", dayZones: ["ZONE E", "ZONE D & J", "ZONE C", "ZONE B", "ZONE A", "ZONE H"] },
+    "QGM": { title: "QGM", auditorName: "QGM", dayZones: ["ZONE F", "ZONE E", "ZONE D & J", "ZONE C", "ZONE B", "ZONE A"] },
+    "QAM": { title: "QAM", auditorName: "QAM", dayZones: ["ZONE G", "ZONE F", "ZONE E", "ZONE D & J", "ZONE C", "ZONE B"] },
+    "MM": { title: "MM", auditorName: "MM", dayZones: ["ZONE H", "ZONE G", "ZONE F", "ZONE E", "ZONE D & J", "ZONE C"] }
+  },
+  "FAC-2": {
+    "HRM": { title: "HRM", auditorName: "HRM", dayZones: ["ZONE A", "ZONE H", "ZONE G", "ZONE F", "ZONE E", "ZONE D & J"] },
+    "HSE": { title: "HSE", auditorName: "HSE", dayZones: ["ZONE B", "ZONE A", "ZONE H", "ZONE G", "ZONE F", "ZONE E"] },
+    "SECURITY HEAD": { title: "SECURITY HEAD", auditorName: "SECURITY HEAD", dayZones: ["ZONE C", "ZONE B", "ZONE A", "ZONE H", "ZONE G", "ZONE F"] },
+    "FM": { title: "FM", auditorName: "FM", dayZones: ["ZONE D & J", "ZONE C", "ZONE B", "ZONE A", "ZONE H", "ZONE G"] },
+    "IEM": { title: "IEM", auditorName: "IEM", dayZones: ["ZONE E", "ZONE D & J", "ZONE C", "ZONE B", "ZONE A", "ZONE H"] },
+    "QGM": { title: "QGM", auditorName: "QGM", dayZones: ["ZONE F", "ZONE E", "ZONE D & J", "ZONE C", "ZONE B", "ZONE A"] },
+    "QAM": { title: "QAM", auditorName: "QAM", dayZones: ["ZONE G", "ZONE F", "ZONE E", "ZONE D & J", "ZONE C", "ZONE B"] },
+    "MM": { title: "MM", auditorName: "MM", dayZones: ["ZONE H", "ZONE G", "ZONE F", "ZONE E", "ZONE D & J", "ZONE C"] }
+  }
+};
+
+const CHECKLIST_BY_FACTORY_ZONE = {
+  "FAC-1": {
+    "ZONE A": ["Very Clean, Neat and Tidy", "Proper 5S Maintaining"],
+    "ZONE B": ["Very Clean, Neat and Tidy", "Proper 5S Maintaining", "Iron Table Top Perfect", "No High WIP"],
+    "ZONE C": ["Very Clean, Neat and Tidy", "Proper 5S Maintaining", "Input Rack with 4 Basket and One Cupboard", "No High WIP"],
+    "ZONE D & J": ["Very Clean, Neat and Tidy", "Proper 5S Maintaining", "Input Rack with 4 Basket and One Cupboard", "No High WIP"],
+    "ZONE E": ["Very Clean, Neat and Tidy", "Proper 5S Maintaining", "Fabric Trolley in Proper Way"],
+    "ZONE F": ["Very Clean, Neat and Tidy", "Proper 5S Maintaining", "Fabric Trolley in Proper Way"],
+    "ZONE G": ["Very Clean, Neat and Tidy", "Proper 5S Maintaining", "Bank & Supermarket Cut Panels in the Basket", "No Overload in the Basket"],
+    "ZONE H": [
+      "Road Path and Exits are Clear, Clutter Free and Tidy",
+      "All Bins and Boxes are Kept at Designated Place in Racks",
+      "All Material Bins are Labeled and Match with What is Inside",
+      "One Style, One Item in One Location",
+      "All Finish Items are Removed from Stores"
+    ]
+  },
+  "FAC-2": {
+    "ZONE A": ["Very Clean, Neat and Tidy", "Proper 5S Maintaining"],
+    "ZONE B": ["Very Clean, Neat and Tidy", "Proper 5S Maintaining", "Input Rack with 4 Basket and One Cupboard", "No High WIP"],
+    "ZONE C": ["Very Clean, Neat and Tidy", "Proper 5S Maintaining", "Input Rack with 4 Basket and One Cupboard", "No High WIP"],
+    "ZONE D & J": ["Very Clean, Neat and Tidy", "Proper 5S Maintaining", "Input Rack with 4 Basket and One Cupboard", "No High WIP"],
+    "ZONE E": ["Very Clean, Neat and Tidy", "Proper 5S Maintaining", "Fabric Trolley in Proper Way"],
+    "ZONE F": ["Very Clean, Neat and Tidy", "Proper 5S Maintaining", "Fabric Trolley in Proper Way"],
+    "ZONE G": ["Very Clean, Neat and Tidy", "Proper 5S Maintaining", "Bank & Supermarket Cut Panels in the Basket", "No Overload in the Basket"],
+    "ZONE H": [
+      "Road Path and Exits are Clear, Clutter Free and Tidy",
+      "All Bins and Boxes are Kept at Designated Place in Racks",
+      "All Material Bins are Labeled and Match with What is Inside",
+      "One Style, One Item in One Location",
+      "All Finish Items are Removed from Stores"
+    ]
+  }
+};
+
+let itemScores = [];
+let pendingPhotos = [];
+let fixedContext = {
+  weekKey: "Week 49",
+  dateStr: "05-12-2026",
+  daySlot: 5,
+  dayLabel: "DAY-6",
+  dayName: "Saturday",
+  zoneId: "ZONE E",
+  sectionArea: "Half Production Lines"
+};
+
+function getAuditWeekNumber(dateObj) {
+  // Audit week = Saturday -> Thursday (Friday off). Week 50 = 05 Dec 2026 - 10 Dec 2026.
+  // Week 1 of a year = the Sat-Fri week that contains 1 January.
+  const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+  const weekStartSat = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 1) % 7));
+  const weekEndFri = new Date(weekStartSat.getFullYear(), weekStartSat.getMonth(), weekStartSat.getDate() + 6);
+  const year = weekEndFri.getFullYear();
+  const jan1 = new Date(year, 0, 1);
+  const firstWeekStart = new Date(year, 0, 1 - ((jan1.getDay() + 1) % 7));
+  const weekNum = Math.round((weekStartSat - firstWeekStart) / (7 * 86400000)) + 1;
+  return `Week ${weekNum}`;
+}
+
+function getFixedDateAndDay() {
+  const now = new Date();
+  const dd = String(now.getDate()).padStart(2, "0");
+  const mm = String(now.getMonth() + 1).padStart(2, "0");
+  const yyyy = now.getFullYear();
+  const dateStr = `${dd}-${mm}-${yyyy}`;
+  const jsDay = now.getDay();
+  const dayMap = { 6: 0, 0: 1, 1: 2, 2: 3, 3: 4, 4: 5, 5: 0 };
+  const daySlot = dayMap[jsDay] ?? 0;
+  const weekKey = getAuditWeekNumber(now);
+  return {
+    dateStr,
+    daySlot,
+    dayLabel: DEFAULT_DAYS[daySlot],
+    dayName: SCHEDULE_DAYS[daySlot],
+    weekKey
+  };
+}
+
+function getZoneArea(zoneId) {
+  const z = ZONE_META.find(item => item.id === zoneId);
+  return z ? z.area : "";
+}
+
+function createDefaultState() {
+  const zeroScores = () => Object.fromEntries(ZONE_META.map(z => [z.id, [0, 0, 0, 0, 0, 0]]));
+  return {
+    activeFactory: "FAC-1",
+    currentWeek: "Week 49",
+    auditLogs: [],
+    weeks: {
+      "Week 49": {
+        code: "Week 49",
+        dateRange: "05-12-2026",
+        days: [...DEFAULT_DAYS],
+        scores: { "FAC-1": zeroScores(), "FAC-2": zeroScores() },
+        photos: {}
+      }
+    }
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.weeks) return parsed;
+    }
+  } catch (e) {}
+  return createDefaultState();
+}
+
+function saveState(st) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+  } catch (e) {
+    showToast("Storage full — try fewer photos");
+  }
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 2400);
+}
+
+const ZONE_MAP_PINS = {
+  // positions are % of the layout-map picture; placed NEXT TO the zone letter so the letter stays visible
+  "ZONE A": [{ x: 94.1, y: 23.0 }],
+  "ZONE B": [{ x: 77.9, y: 21.0 }],
+  "ZONE C": [{ x: 77.9, y: 65.0 }],
+  "ZONE D & J": [{ x: 87.0, y: 86.5 }, { x: 94.1, y: 47.5 }],
+  "ZONE E": [{ x: 46.1, y: 87.0 }],
+  "ZONE F": [{ x: 46.1, y: 46.0 }],
+  "ZONE G": [{ x: 46.4, y: 10.1 }],
+  "ZONE H": [{ x: 17.0, y: 59.0 }]
+};
+
+function getCompletedAuditZonesToday(st, plant, wkKey, daySlot) {
+  const completed = new Set();
+  const wk = st && st.weeks ? st.weeks[wkKey] : null;
+  const factoryLabel = plant === "FAC-1" ? "Plant 1" : "Plant 2";
+  const dayLabel = (wk && wk.days && wk.days[daySlot]) || DEFAULT_DAYS[daySlot];
+
+  if (st && Array.isArray(st.auditLogs)) {
+    st.auditLogs.forEach(log => {
+      const sameWeek = !log.week || log.week === wkKey;
+      const samePlant = !log.factory || log.factory === factoryLabel || log.factory === plant;
+      const sameDay =
+        (typeof log.daySlot === "number" && log.daySlot === daySlot) ||
+        (log.day && dayLabel && log.day === dayLabel) ||
+        (log.date && fixedContext.dateStr && log.date === fixedContext.dateStr);
+      if (sameWeek && samePlant && sameDay && log.zone) {
+        completed.add(log.zone);
+      }
+    });
+  }
+
+  return completed;
+}
+
+function renderZoneMapSmilies() {
+  const layer = document.getElementById("mapSmileyLayer");
+  if (!layer) return;
+
+  const st = loadState();
+  const plantEl = document.getElementById("aPlant");
+  const plant = (plantEl && plantEl.value) || "FAC-1";
+  const wkKey = fixedContext.weekKey;
+  const daySlot = fixedContext.daySlot;
+
+  const completedZones = getCompletedAuditZonesToday(st, plant, wkKey, daySlot);
+  const badges = [];
+
+  completedZones.forEach(zoneId => {
+    const pins = ZONE_MAP_PINS[zoneId];
+    if (!pins) return;
+    pins.forEach(pt => {
+      badges.push(
+        `<div class="map-smiley-badge" title="${escapeHtml(zoneId)} — Audit Completed" style="left:${pt.x}%;top:${pt.y}%;">😊</div>`
+      );
+    });
+  });
+
+  layer.innerHTML = badges.join("");
+}
+
+const ADMIN_ACCOUNT = {
+  username: "MithilaD",
+  defaultPasswordPlain: "Mit@1234567890-=",
+  role: "ADMIN"
+};
+
+const ADMIN_CRED_KEY = "FIVE_S_ADMIN_CRED_V1";
+const USERS_STORAGE_KEY = "FIVE_S_PORTAL_USERS_V2";
+const LEGACY_USERS_KEY = "FIVE_S_PORTAL_USERS_V1";
+const SESSION_STORAGE_KEY = "FIVE_S_PORTAL_SESSION_V2";
+const COMMON_PASSWORDS = ["1234", "12345", "123456", "password", "admin", "5s@123", "audit123"];
+
+const UNLOCK_HASH_CONFIG = [
+  {
+    id: "MithilaD",
+    role: "5S Admin",
+    saltHex: "9b4e2a7108d3f61c4e8290b5a73d1c48",
+    iter: 120000,
+    hashHex: "8e7d3c657e5082e45f97e1fc86016c563a08088269ba3f5d1583b419feff5b41"
+  },
+  {
+    id: "admin",
+    role: "5S Admin",
+    saltHex: "3f81c9d024a7b56e1904d82c7b3e5f10",
+    iter: 120000,
+    hashHex: "c4317d8cd7eb4a3f11f577f85b832a3e8f6027b10ebca20f6960ba6e4e76fa3b"
+  },
+  {
+    id: "supervisor",
+    role: "Supervisor",
+    saltHex: "6d20e5b841c793a25f08b4e61d9c3a72",
+    iter: 120000,
+    hashHex: "d2cb14cb025e6f8c0834d2c6a92be638f1c9c6b450fe8917d57b6521b544cf4d"
+  }
+];
+
+function bytesToHex(buf) {
+  return Array.from(new Uint8Array(buf))
+    .map(b => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function hexToBytes(hex) {
+  const clean = String(hex || "").trim();
+  const out = new Uint8Array(clean.length / 2);
+  for (let i = 0; i < out.length; i++) {
+    out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
+function generateSaltHex(lenBytes = 16) {
+  const arr = new Uint8Array(lenBytes);
+  if (window.crypto && window.crypto.getRandomValues) {
+    window.crypto.getRandomValues(arr);
+  } else {
+    for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256);
+  }
+  return bytesToHex(arr);
+}
+
+function constantTimeEqualHex(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  const s1 = a.toLowerCase();
+  const s2 = b.toLowerCase();
+  if (s1.length !== s2.length) return false;
+  let diff = 0;
+  for (let i = 0; i < s1.length; i++) {
+    diff |= s1.charCodeAt(i) ^ s2.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+async function derivePasswordHash(password, saltHex, iterations = 120000) {
+  const enc = new TextEncoder();
+  const keyMaterial = await window.crypto.subtle.importKey(
+    "raw",
+    enc.encode(String(password)),
+    { name: "PBKDF2" },
+    false,
+    ["deriveBits"]
+  );
+  const bits = await window.crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      salt: hexToBytes(saltHex),
+      iterations: iterations,
+      hash: "SHA-256"
+    },
+    keyMaterial,
+    256
+  );
+  return bytesToHex(bits);
+}
+
+async function ensureAdminCredentialRecord() {
+  try {
+    const raw = localStorage.getItem(ADMIN_CRED_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.saltHex && parsed.hashHex) return parsed;
+    }
+  } catch (e) {}
+  const saltHex = generateSaltHex(16);
+  const iterations = 120000;
+  const hashHex = await derivePasswordHash(ADMIN_ACCOUNT.defaultPasswordPlain, saltHex, iterations);
+  const rec = { username: ADMIN_ACCOUNT.username, saltHex, iterations, hashHex };
+  try {
+    localStorage.setItem(ADMIN_CRED_KEY, JSON.stringify(rec));
+  } catch (e) {}
+  return rec;
+}
+
+function migrateLegacyUsersIfNeeded() {
+  try {
+    const currentRaw = localStorage.getItem(USERS_STORAGE_KEY);
+    if (currentRaw) return;
+    const legacyRaw = localStorage.getItem(LEGACY_USERS_KEY);
+    if (!legacyRaw) return;
+    const legacyList = JSON.parse(legacyRaw);
+    if (!Array.isArray(legacyList)) return;
+    localStorage.removeItem(LEGACY_USERS_KEY);
+  } catch (e) {}
+}
+
+function loadUsers() {
+  migrateLegacyUsersIfNeeded();
+  try {
+    const raw = localStorage.getItem(USERS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (e) {}
+  return [];
+}
+
+function saveUsers(users) {
+  try {
+    localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
+  } catch (e) {
+    showToast("Could not save user list");
+  }
+}
+
+function getCurrentSession() {
+  try {
+    const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const sess = JSON.parse(raw);
+    if (!sess || !sess.username || !sess.role) return null;
+    if (sess.role === "ADMIN") {
+      return {
+        username: ADMIN_ACCOUNT.username,
+        role: "ADMIN",
+        plantScope: "BOTH",
+        position: "",
+        mustChangePassword: false
+      };
+    }
+    const users = loadUsers();
+    const u = users.find(item => item.username.toLowerCase() === String(sess.username).toLowerCase());
+    if (!u || u.active === false) return null;
+    return {
+      username: u.username,
+      role: "USER",
+      plantScope: u.plantScope || "FAC-1",
+      position: u.position || "HRM",
+      mustChangePassword: Boolean(u.mustChangePassword)
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+function setCurrentSession(sessObj) {
+  try {
+    if (!sessObj) {
+      sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    } else {
+      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessObj));
+    }
+  } catch (e) {}
+}
+
+function formatPlantScopeLabel(scope) {
+  if (scope === "BOTH") return "Plant 1 & Plant 2";
+  if (scope === "FAC-2") return "Plant 2 Only";
+  return "Plant 1 Only";
+}
+
+function openForcePasswordModal(username) {
+  const modal = document.getElementById("forcePasswordModal");
+  const sub = document.getElementById("forcePwdSub");
+  const nInp = document.getElementById("newUserPassword");
+  const cInp = document.getElementById("confirmUserPassword");
+  const errEl = document.getElementById("forcePasswordError");
+  if (sub) {
+    sub.textContent = `Account "${username}" must set a new password before accessing the 5S Auditor Portal.`;
+  }
+  if (errEl) errEl.classList.remove("show");
+  if (nInp) nInp.value = "";
+  if (cInp) cInp.value = "";
+  if (modal) {
+    modal.classList.add("open");
+    setTimeout(() => nInp && nInp.focus(), 40);
+  }
+}
+
+function closeForcePasswordModal() {
+  const modal = document.getElementById("forcePasswordModal");
+  if (modal) modal.classList.remove("open");
+}
+
+async function handleForcePasswordChange(e) {
+  e.preventDefault();
+  const sess = getCurrentSession();
+  const errEl = document.getElementById("forcePasswordError");
+  const nVal = document.getElementById("newUserPassword")?.value || "";
+  const cVal = document.getElementById("confirmUserPassword")?.value || "";
+
+  if (!sess || sess.role !== "USER") {
+    logoutPortalSession();
+    return;
+  }
+  if (nVal.length < 4) {
+    if (errEl) {
+      errEl.textContent = "New password must be at least 4 characters long.";
+      errEl.classList.add("show");
+    }
+    return;
+  }
+  if (nVal !== cVal) {
+    if (errEl) {
+      errEl.textContent = "New password and confirmation do not match.";
+      errEl.classList.add("show");
+    }
+    return;
+  }
+  if (COMMON_PASSWORDS.includes(nVal.trim().toLowerCase())) {
+    if (errEl) {
+      errEl.textContent = "Please choose a password other than common/default passwords like 1234.";
+      errEl.classList.add("show");
+    }
+    return;
+  }
+
+  const users = loadUsers();
+  const idx = users.findIndex(u => u.username.toLowerCase() === sess.username.toLowerCase());
+  if (idx === -1) {
+    logoutPortalSession();
+    return;
+  }
+
+  const sameAsOld = await derivePasswordHash(nVal, users[idx].saltHex, users[idx].iterations || 120000);
+  if (constantTimeEqualHex(sameAsOld, users[idx].hashHex)) {
+    if (errEl) {
+      errEl.textContent = "New password must be different from your current password.";
+      errEl.classList.add("show");
+    }
+    return;
+  }
+
+  const newSalt = generateSaltHex(16);
+  const newIter = 120000;
+  const newHash = await derivePasswordHash(nVal, newSalt, newIter);
+
+  users[idx].saltHex = newSalt;
+  users[idx].iterations = newIter;
+  users[idx].hashHex = newHash;
+  users[idx].mustChangePassword = false;
+  users[idx].passwordChangedAt = new Date().toISOString();
+
+  saveUsers(users);
+  setCurrentSession({
+    username: users[idx].username,
+    role: "USER",
+    plantScope: users[idx].plantScope || "FAC-1",
+    position: users[idx].position || "HRM",
+    mustChangePassword: false
+  });
+
+  if (errEl) errEl.classList.remove("show");
+  closeForcePasswordModal();
+  applySessionAccessRules();
+  showToast("New password saved successfully");
+}
+
+function applySessionAccessRules() {
+  const sess = getCurrentSession();
+  const isLoggedIn = Boolean(sess);
+  const isAdmin = Boolean(sess && sess.role === "ADMIN");
+  const mustChangePwd = Boolean(sess && sess.role === "USER" && sess.mustChangePassword);
+
+  document.body.classList.toggle("is-session-locked", !isLoggedIn || mustChangePwd);
+
+  const badge = document.getElementById("sessionUserBadge");
+  const logoutBtn = document.getElementById("logoutBtn");
+  const usersBtn = document.getElementById("manageUsersBtn");
+  const plantEl = document.getElementById("aPlant");
+  const posEl = document.getElementById("aPosition");
+
+  if (badge) {
+    if (isLoggedIn) {
+      badge.style.display = "inline-flex";
+      badge.textContent = isAdmin
+        ? `Admin: ${sess.username}`
+        : `${sess.username} • ${sess.position} (${formatPlantScopeLabel(sess.plantScope)})`;
+    } else {
+      badge.style.display = "none";
+      badge.textContent = "";
+    }
+  }
+
+  if (logoutBtn) logoutBtn.style.display = isLoggedIn ? "inline-flex" : "none";
+  if (usersBtn) usersBtn.style.display = isAdmin ? "inline-flex" : "none";
+
+  if (!isLoggedIn) {
+    closeForcePasswordModal();
+    const uInp = document.getElementById("portalLoginUsername");
+    const pInp = document.getElementById("portalLoginPassword");
+    const errEl = document.getElementById("portalLoginError");
+    if (errEl) errEl.classList.remove("show");
+    if (uInp) uInp.value = "";
+    if (pInp) pInp.value = "";
+    setTimeout(() => uInp && uInp.focus(), 50);
+    return;
+  }
+
+  if (mustChangePwd) {
+    openForcePasswordModal(sess.username);
+    return;
+  } else {
+    closeForcePasswordModal();
+  }
+
+  if (isAdmin) {
+    if (plantEl) {
+      Array.from(plantEl.options).forEach(opt => { opt.disabled = false; });
+      plantEl.disabled = false;
+    }
+    if (posEl) posEl.disabled = false;
+  } else {
+    if (plantEl) {
+      const allowedPlants = sess.plantScope === "BOTH" ? ["FAC-1", "FAC-2"] : [sess.plantScope];
+      Array.from(plantEl.options).forEach(opt => {
+        opt.disabled = !allowedPlants.includes(opt.value);
+      });
+      if (!allowedPlants.includes(plantEl.value)) {
+        plantEl.value = allowedPlants[0];
+      }
+      plantEl.disabled = (sess.plantScope !== "BOTH");
+    }
+
+    populatePositionsForPlant();
+
+    if (posEl) {
+      posEl.value = sess.position;
+      posEl.disabled = true;
+    }
+
+    onPlantOrPositionChange();
+  }
+
+  applyDailyAuditLockState();
+}
+
+async function handlePortalLogin(e) {
+  e.preventDefault();
+  const uVal = (document.getElementById("portalLoginUsername")?.value || "").trim();
+  const pVal = document.getElementById("portalLoginPassword")?.value || "";
+  const errEl = document.getElementById("portalLoginError");
+
+  const adminRec = await ensureAdminCredentialRecord();
+  if (uVal.toLowerCase() === adminRec.username.toLowerCase()) {
+    const computedAdminHash = await derivePasswordHash(pVal, adminRec.saltHex, adminRec.iterations || 120000);
+    if (constantTimeEqualHex(computedAdminHash, adminRec.hashHex)) {
+      if (errEl) errEl.classList.remove("show");
+      setCurrentSession({ username: adminRec.username, role: "ADMIN", mustChangePassword: false });
+      applySessionAccessRules();
+      showToast(`Logged in as Admin (${adminRec.username})`);
+      return;
+    }
+    if (errEl) errEl.classList.add("show");
+    return;
+  }
+
+  const users = loadUsers();
+  const matched = users.find(
+    u => u.username.toLowerCase() === uVal.toLowerCase() && u.active !== false
+  );
+
+  if (!matched || !matched.saltHex || !matched.hashHex) {
+    if (errEl) errEl.classList.add("show");
+    return;
+  }
+
+  const computedHash = await derivePasswordHash(pVal, matched.saltHex, matched.iterations || 120000);
+  if (!constantTimeEqualHex(computedHash, matched.hashHex)) {
+    if (errEl) errEl.classList.add("show");
+    return;
+  }
+
+  const mustChange = Boolean(matched.mustChangePassword) || COMMON_PASSWORDS.includes(pVal.trim().toLowerCase());
+
+  if (errEl) errEl.classList.remove("show");
+  setCurrentSession({
+    username: matched.username,
+    role: "USER",
+    plantScope: matched.plantScope || "FAC-1",
+    position: matched.position || "HRM",
+    mustChangePassword: mustChange
+  });
+
+  if (matched.plantScope === "FAC-1" || matched.plantScope === "FAC-2") {
+    const plantEl = document.getElementById("aPlant");
+    if (plantEl) plantEl.value = matched.plantScope;
+  }
+
+  applySessionAccessRules();
+  if (mustChange) {
+    showToast("First-time login: please set a new password");
+  } else {
+    showToast(`Welcome ${matched.username} (${matched.position})`);
+  }
+}
+
+function logoutPortalSession() {
+  setCurrentSession(null);
+  closeForcePasswordModal();
+  closeUserMgmtModal();
+  closeUnlockLoginModal();
+  applySessionAccessRules();
+  showToast("Logged out");
+}
+
+function openUserMgmtModal() {
+  const sess = getCurrentSession();
+  if (!sess || sess.role !== "ADMIN") {
+    showToast("Admin access required");
+    return;
+  }
+  resetUserForm();
+  renderUserAccountsTable();
+  const modal = document.getElementById("userMgmtModal");
+  if (modal) modal.classList.add("open");
+}
+
+function closeUserMgmtModal() {
+  const modal = document.getElementById("userMgmtModal");
+  if (modal) modal.classList.remove("open");
+}
+
+function resetUserForm() {
+  document.getElementById("editUserOriginalUsername").value = "";
+  document.getElementById("uUsername").value = "";
+  document.getElementById("uPassword").value = "";
+  document.getElementById("uPlantScope").value = "FAC-1";
+  document.getElementById("uPosition").value = "HRM";
+  document.getElementById("saveUserBtn").textContent = "Save User";
+}
+
+async function saveUserAccount(e) {
+  e.preventDefault();
+  const sess = getCurrentSession();
+  if (!sess || sess.role !== "ADMIN") return;
+
+  const origUsername = document.getElementById("editUserOriginalUsername").value.trim();
+  const username = document.getElementById("uUsername").value.trim();
+  const password = document.getElementById("uPassword").value;
+  const plantScope = document.getElementById("uPlantScope").value;
+  const position = document.getElementById("uPosition").value;
+
+  if (!username || !password) return;
+  if (username.toLowerCase() === ADMIN_ACCOUNT.username.toLowerCase()) {
+    showToast("Cannot overwrite Admin account here");
+    return;
+  }
+
+  const users = loadUsers();
+  const duplicateIdx = users.findIndex(
+    u => u.username.toLowerCase() === username.toLowerCase() && u.username.toLowerCase() !== origUsername.toLowerCase()
+  );
+  if (duplicateIdx !== -1) {
+    showToast("Username already exists");
+    return;
+  }
+
+  const saltHex = generateSaltHex(16);
+  const iterations = 120000;
+  const hashHex = await derivePasswordHash(password, saltHex, iterations);
+  const isCommonTemp = COMMON_PASSWORDS.includes(password.trim().toLowerCase());
+
+  if (origUsername) {
+    const idx = users.findIndex(u => u.username.toLowerCase() === origUsername.toLowerCase());
+    if (idx !== -1) {
+      users[idx] = {
+        ...users[idx],
+        username,
+        saltHex,
+        iterations,
+        hashHex,
+        plantScope,
+        position,
+        mustChangePassword: isCommonTemp ? true : Boolean(users[idx].mustChangePassword)
+      };
+    }
+  } else {
+    users.push({
+      username,
+      saltHex,
+      iterations,
+      hashHex,
+      plantScope,
+      position,
+      active: true,
+      mustChangePassword: true
+    });
+  }
+
+  saveUsers(users);
+  resetUserForm();
+  renderUserAccountsTable();
+  showToast(isCommonTemp ? `Saved ${username} (must change password on 1st login)` : `Saved user ${username}`);
+}
+
+function editUserAccount(username) {
+  const users = loadUsers();
+  const u = users.find(item => item.username === username);
+  if (!u) return;
+  document.getElementById("editUserOriginalUsername").value = u.username;
+  document.getElementById("uUsername").value = u.username;
+  document.getElementById("uPassword").value = "";
+  document.getElementById("uPlantScope").value = u.plantScope || "FAC-1";
+  document.getElementById("uPosition").value = u.position || "HRM";
+  document.getElementById("saveUserBtn").textContent = "Update User";
+}
+
+function toggleUserActive(username) {
+  const users = loadUsers();
+  const idx = users.findIndex(item => item.username === username);
+  if (idx === -1) return;
+  users[idx].active = users[idx].active === false ? true : false;
+  saveUsers(users);
+  renderUserAccountsTable();
+  showToast(`${username} is now ${users[idx].active ? "Active" : "Disabled"}`);
+}
+
+function deleteUserAccount(username) {
+  const users = loadUsers().filter(item => item.username !== username);
+  saveUsers(users);
+  renderUserAccountsTable();
+  showToast(`Deleted user ${username}`);
+}
+
+function renderUserAccountsTable() {
+  const tbody = document.getElementById("userAccountsTableBody");
+  if (!tbody) return;
+  const users = loadUsers();
+  if (!users.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#64748b;padding:14px;">No users created yet. Add a user above.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = users.map(u => {
+    const isActive = u.active !== false;
+    const pwdStatus = u.mustChangePassword ? "Temp (Change on 1st Login)" : "Set (Hashed)";
+    return `
+      <tr>
+        <td><strong>${escapeHtml(u.username)}</strong></td>
+        <td><span class="status-pill ${u.mustChangePassword ? "status-disabled" : "status-active"}">${escapeHtml(pwdStatus)}</span></td>
+        <td>${escapeHtml(formatPlantScopeLabel(u.plantScope))}</td>
+        <td><strong>${escapeHtml(u.position)}</strong></td>
+        <td><span class="status-pill ${isActive ? "status-active" : "status-disabled"}">${isActive ? "Active" : "Disabled"}</span></td>
+        <td style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-light" style="min-height:30px;padding:4px 8px;font-size:11.5px;" onclick="editUserAccount('${escapeHtml(u.username)}')">Edit</button>
+          <button type="button" class="btn btn-light" style="min-height:30px;padding:4px 8px;font-size:11.5px;" onclick="toggleUserActive('${escapeHtml(u.username)}')">${isActive ? "Disable" : "Enable"}</button>
+          <button type="button" class="btn-danger" onclick="deleteUserAccount('${escapeHtml(u.username)}')">Delete</button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function openUnlockLoginModal() {
+  const sess = getCurrentSession();
+  if (sess && sess.role === "ADMIN") {
+    const pEl = document.getElementById("aPlant");
+    const posEl = document.getElementById("aPosition");
+    const pLabel = (pEl && pEl.value === "FAC-2") ? "Plant 2" : "Plant 1";
+    const pos = (posEl && posEl.value) || "";
+    if (confirm(`Unlock today's audit for ${pLabel} • ${pos}?\n\nThe submitted result will be removed from this device and the audit can be done again.`)) {
+      unlockTodayAuditNow("Admin");
+    }
+    return;
+  }
+  const modal = document.getElementById("unlockLoginModal");
+  const idInput = document.getElementById("unlockLoginId");
+  const passInput = document.getElementById("unlockPassword");
+  const errEl = document.getElementById("unlockLoginError");
+  const subEl = document.getElementById("unlockModalSub");
+
+  const plantEl = document.getElementById("aPlant");
+  const posEl = document.getElementById("aPosition");
+  const plantLabel = (plantEl && plantEl.value === "FAC-2") ? "Plant 2" : "Plant 1";
+  const posId = (posEl && posEl.value) || "";
+
+  if (subEl) {
+    subEl.textContent = `Unlock today's audit for ${plantLabel} • ${posId} (${fixedContext.dayName}, ${fixedContext.dateStr}).`;
+  }
+  if (errEl) errEl.classList.remove("show");
+  if (idInput) idInput.value = "";
+  if (passInput) passInput.value = "";
+  if (modal) {
+    modal.classList.add("open");
+    setTimeout(() => idInput && idInput.focus(), 40);
+  }
+}
+
+function closeUnlockLoginModal() {
+  const modal = document.getElementById("unlockLoginModal");
+  if (modal) modal.classList.remove("open");
+}
+
+async function verifyUnlockLogin(e) {
+  e.preventDefault();
+  const idVal = (document.getElementById("unlockLoginId")?.value || "").trim();
+  const passVal = document.getElementById("unlockPassword")?.value || "";
+  const errEl = document.getElementById("unlockLoginError");
+
+  let matched = null;
+  for (const cfg of UNLOCK_HASH_CONFIG) {
+    if (cfg.id.toLowerCase() === idVal.toLowerCase()) {
+      const computed = await derivePasswordHash(passVal, cfg.saltHex, cfg.iter);
+      if (constantTimeEqualHex(computed, cfg.hashHex)) {
+        matched = cfg;
+        break;
+      }
+    }
+  }
+
+  if (!matched) {
+    if (errEl) errEl.classList.add("show");
+    return;
+  }
+
+  unlockTodayAuditNow(matched.role);
+}
+
+function unlockTodayAuditNow(roleLabel) {
+  const st = loadState();
+  const plantEl = document.getElementById("aPlant");
+  const posEl = document.getElementById("aPosition");
+  const plant = (plantEl && plantEl.value) || "FAC-1";
+  const posId = (posEl && posEl.value) || "";
+  const factoryLabel = plant === "FAC-1" ? "Plant 1" : "Plant 2";
+  const wkKey = fixedContext.weekKey;
+  const daySlot = fixedContext.daySlot;
+  const wk = st && st.weeks ? st.weeks[wkKey] : null;
+  const dayLabel = (wk && wk.days && wk.days[daySlot]) || DEFAULT_DAYS[daySlot];
+
+  if (Array.isArray(st.auditLogs)) {
+    st.auditLogs = st.auditLogs.filter(log => {
+      const samePos = log.position === posId || log.auditor === posId;
+      if (!samePos) return true;
+      const sameWeek = !log.week || log.week === wkKey;
+      const samePlant = !log.factory || log.factory === factoryLabel || log.factory === plant;
+      const sameDay =
+        (typeof log.daySlot === "number" && log.daySlot === daySlot) ||
+        (log.day && dayLabel && log.day === dayLabel) ||
+        (log.date && fixedContext.dateStr && log.date === fixedContext.dateStr);
+      return !(sameWeek && samePlant && sameDay);
+    });
+  }
+
+  saveState(st);
+  closeUnlockLoginModal();
+  renderZoneMapSmilies();
+  renderChecklist();
+  applyDailyAuditLockState();
+  showToast(`Unlocked ${posId} (${roleLabel}) — ready to re-audit`);
+}
+
+function getTodayAuditRecordForPosition(st, plant, posId, wkKey, daySlot) {
+  if (!st || !Array.isArray(st.auditLogs)) return null;
+  const factoryLabel = plant === "FAC-1" ? "Plant 1" : "Plant 2";
+  const wk = st && st.weeks ? st.weeks[wkKey] : null;
+  const dayLabel = (wk && wk.days && wk.days[daySlot]) || DEFAULT_DAYS[daySlot];
+
+  return st.auditLogs.find(log => {
+    const samePos = log.position === posId || log.auditor === posId;
+    if (!samePos) return false;
+    const sameWeek = !log.week || log.week === wkKey;
+    const samePlant = !log.factory || log.factory === factoryLabel || log.factory === plant;
+    const sameDay =
+      (typeof log.daySlot === "number" && log.daySlot === daySlot) ||
+      (log.day && dayLabel && log.day === dayLabel) ||
+      (log.date && fixedContext.dateStr && log.date === fixedContext.dateStr);
+    return sameWeek && samePlant && sameDay;
+  }) || null;
+}
+
+function isAuditLockedForCurrentSelection() {
+  const st = loadState();
+  const plantEl = document.getElementById("aPlant");
+  const posEl = document.getElementById("aPosition");
+  const plant = (plantEl && plantEl.value) || "FAC-1";
+  const posId = (posEl && posEl.value) || "";
+  return Boolean(getTodayAuditRecordForPosition(st, plant, posId, fixedContext.weekKey, fixedContext.daySlot));
+}
+
+function applyDailyAuditLockState() {
+  const st = loadState();
+  const plantEl = document.getElementById("aPlant");
+  const posEl = document.getElementById("aPosition");
+  const plant = (plantEl && plantEl.value) || "FAC-1";
+  const posId = (posEl && posEl.value) || "";
+  const existing = getTodayAuditRecordForPosition(st, plant, posId, fixedContext.weekKey, fixedContext.daySlot);
+  const locked = Boolean(existing);
+
+  document.body.classList.toggle("is-audit-locked", locked);
+  const unlockBtn = document.querySelector(".btn-unlock");
+  if (unlockBtn) {
+    const sessNow = getCurrentSession();
+    unlockBtn.textContent = (sessNow && sessNow.role === "ADMIN") ? "🔓 Unlock (Admin)" : "🔓 Unlock (Login)";
+  }
+
+  const banner = document.getElementById("auditLockedBanner");
+  const titleEl = document.getElementById("auditLockedTitle");
+  const detailEl = document.getElementById("auditLockedDetail");
+  if (banner && titleEl && detailEl) {
+    banner.classList.toggle("show", locked);
+    if (locked) {
+      const timeStr = existing.time ? ` at ${existing.time}` : "";
+      const pctStr = typeof existing.pct === "number" ? ` (${existing.pct}%)` : "";
+      titleEl.textContent = `🔒 ${posId} today's audit is locked — already submitted${timeStr}${pctStr}.`;
+      detailEl.textContent = `${existing.zone || fixedContext.zoneId} • ${fixedContext.dayName} (${fixedContext.dateStr}). Re-submitting is disabled for today.`;
+    }
+  }
+
+  document.querySelectorAll(".pill-btn").forEach(btn => {
+    btn.disabled = locked;
+  });
+  const remarksEl = document.getElementById("aRemarks");
+  if (remarksEl) remarksEl.disabled = locked;
+  const resetBtn = document.getElementById("resetZeroBtn");
+  if (resetBtn) resetBtn.disabled = locked;
+  const submitBtn = document.getElementById("submitAuditBtn");
+  if (submitBtn) submitBtn.disabled = locked;
+  if (!getCurrentSession()) {
+    document.querySelectorAll("#auditorForm input, #auditorForm select, #auditorForm textarea, #auditorForm button, #resetZeroBtn, #submitAuditBtn").forEach(el => {
+      el.disabled = true;
+    });
+  }
+  renderPendingPhotos();
+}
+
+function initPortal() {
+  const st = loadState();
+
+  const dtInfo = getFixedDateAndDay();
+  fixedContext.weekKey = dtInfo.weekKey;
+  fixedContext.dateStr = dtInfo.dateStr;
+  fixedContext.daySlot = dtInfo.daySlot;
+  fixedContext.dayLabel = (st.weeks[fixedContext.weekKey]?.days || DEFAULT_DAYS)[dtInfo.daySlot] || dtInfo.dayLabel;
+  fixedContext.dayName = dtInfo.dayName;
+
+  document.getElementById("fixedDateText").textContent = fixedContext.dateStr;
+  document.getElementById("fixedWeekText").textContent = fixedContext.weekKey;
+  document.getElementById("fixedDayText").textContent = fixedContext.dayLabel;
+  document.getElementById("fixedDayNameText").textContent = fixedContext.dayName;
+
+  populatePositionsForPlant();
+  onPlantOrPositionChange();
+  applySessionAccessRules();
+}
+
+function populatePositionsForPlant() {
+  const plant = document.getElementById("aPlant").value;
+  const pSel = document.getElementById("aPosition");
+  const prevVal = pSel.value;
+  const posMap = POSITION_SCHEDULES[plant] || POSITION_SCHEDULES["FAC-1"];
+  const posKeys = Object.keys(posMap);
+  pSel.innerHTML = posKeys.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(posMap[k].title)}</option>`).join("");
+  if (prevVal && posMap[prevVal]) {
+    pSel.value = prevVal;
+  }
+  renderZoneMapSmilies();
+}
+
+function onPlantOrPositionChange() {
+  const plant = document.getElementById("aPlant").value;
+  const posId = document.getElementById("aPosition").value;
+  const posMap = POSITION_SCHEDULES[plant] || POSITION_SCHEDULES["FAC-1"];
+  const pos = posMap[posId] || Object.values(posMap)[0];
+  const assignedZone = pos.dayZones[fixedContext.daySlot] || "ZONE E";
+  fixedContext.zoneId = assignedZone;
+  fixedContext.sectionArea = getZoneArea(assignedZone);
+
+  document.getElementById("fixedZoneText").textContent = assignedZone;
+  document.getElementById("fixedSectionText").textContent = fixedContext.sectionArea;
+  document.getElementById("photoZoneLabel").textContent = `${assignedZone} (${fixedContext.sectionArea})`;
+
+  renderScheduleMatrix(pos);
+  renderChecklist();
+  renderZoneMapSmilies();
+}
+
+function renderScheduleMatrix(pos) {
+  const box = document.getElementById("scheduleMatrix");
+  box.innerHTML = SCHEDULE_DAYS.map((dName, idx) => {
+    const z = pos.dayZones[idx] || "ZONE A";
+    const isFixedToday = idx === fixedContext.daySlot;
+    return `
+      <div class="sched-row ${isFixedToday ? "today-hit" : ""}">
+        <span>${escapeHtml(dName)}${isFixedToday ? " • Today" : ""}</span>
+        <span>${escapeHtml(z)} — ${escapeHtml(getZoneArea(z))}</span>
+      </div>
+    `;
+  }).join("");
+}
+
+function getItems() {
+  const plant = document.getElementById("aPlant").value;
+  return (CHECKLIST_BY_FACTORY_ZONE[plant] && CHECKLIST_BY_FACTORY_ZONE[plant][fixedContext.zoneId]) || [];
+}
+
+function renderChecklist() {
+  const items = getItems();
+  itemScores = items.map(() => 0);
+  const plant = document.getElementById("aPlant").value;
+  const plantLabel = plant === "FAC-1" ? "Plant 1" : "Plant 2";
+  document.getElementById("checklistHeading").textContent = `${plantLabel} • ${fixedContext.zoneId} (0 / 3 / 5)`;
+
+  document.getElementById("checklistItemsContainer").innerHTML = items.map((label, idx) => `
+    <div class="check-row">
+      <div class="check-label">${idx + 1}. ${escapeHtml(label)}</div>
+      <div class="score-pills">
+        <button type="button" class="pill-btn active-0" id="p-${idx}-0" onclick="setItemScore(${idx}, 0)">0</button>
+        <button type="button" class="pill-btn" id="p-${idx}-3" onclick="setItemScore(${idx}, 3)">3</button>
+        <button type="button" class="pill-btn" id="p-${idx}-5" onclick="setItemScore(${idx}, 5)">5</button>
+      </div>
+    </div>
+  `).join("");
+
+  updateScorePreview();
+  applyDailyAuditLockState();
+}
+
+function setItemScore(idx, val) {
+  if (isAuditLockedForCurrentSelection()) return;
+  itemScores[idx] = val;
+  [0, 3, 5].forEach(v => {
+    const btn = document.getElementById(`p-${idx}-${v}`);
+    btn.className = "pill-btn" + (v === val ? ` active-${v}` : "");
+  });
+  updateScorePreview();
+}
+
+function setAllItems(val) {
+  if (isAuditLockedForCurrentSelection()) return;
+  itemScores.forEach((_, idx) => setItemScore(idx, val));
+}
+
+function updateScorePreview() {
+  const maxPts = itemScores.length * 5;
+  const earned = itemScores.reduce((a, b) => a + b, 0);
+  const pct = maxPts > 0 ? Math.round((earned / maxPts) * 100) : 0;
+  document.getElementById("rawPointsSummary").textContent = `${earned} / ${maxPts} pts`;
+  document.getElementById("stickyPtsLabel").textContent = `${earned} / ${maxPts} pts`;
+  document.getElementById("calcScoreDisplay").textContent = `${pct}%`;
+  return pct;
+}
+
+function compressImageFile(file, maxW = 900, quality = 0.72) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxW / img.width);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.onerror = () => resolve(ev.target.result);
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+const MAX_PHOTOS_PER_AUDIT = 6;
+(function () {
+  const ua = navigator.userAgent || "";
+  if (/FBAN|FBAV|Instagram|Line\/|MicroMessenger|Messenger|Snapchat|TikTok|; wv\)/i.test(ua)) {
+    document.addEventListener("DOMContentLoaded", () => {
+      const el = document.getElementById("inAppBrowserWarn");
+      if (el) el.style.display = "block";
+    });
+  }
+})();
+
+function guardPhotoPick(ev) {
+  if (!getCurrentSession()) {
+    ev.preventDefault();
+    showToast("Please log in first");
+    return false;
+  }
+  if (pendingPhotos.length >= MAX_PHOTOS_PER_AUDIT) {
+    ev.preventDefault();
+    showToast(`Maximum ${MAX_PHOTOS_PER_AUDIT} photos per audit`);
+    return false;
+  }
+  return true;
+}
+
+async function handlePhotoFiles(fileList, inputEl) {
+  const files = fileList ? Array.from(fileList) : [];
+  if (inputEl) { try { inputEl.value = ""; } catch (e) {} } // allow picking the same photo again
+  if (!files.length) return;
+  let added = 0;
+  for (const file of files) {
+    if (pendingPhotos.length >= MAX_PHOTOS_PER_AUDIT) { showToast(`Maximum ${MAX_PHOTOS_PER_AUDIT} photos per audit`); break; }
+    try {
+      const dataUrl = await compressImageFile(file);
+      pendingPhotos.push({
+        src: dataUrl,
+        pillar: "5S Audit",
+        caption: `${fixedContext.zoneId} (${document.getElementById("aPosition").value})`,
+        date: fixedContext.dateStr
+      });
+      added++;
+    } catch (e) {
+      console.error("Photo error:", e);
+      showToast("Could not read this photo — try again");
+    }
+  }
+  renderPendingPhotos();
+  if (added) showToast(`${added} photo(s) added`);
+}
+
+function removePendingPhoto(idx) {
+  if (isAuditLockedForCurrentSelection()) return;
+  pendingPhotos.splice(idx, 1);
+  renderPendingPhotos();
+}
+
+function renderPendingPhotos() {
+  const box = document.getElementById("attachedPhotosList");
+  const upBtn = document.getElementById("uploadPhotosBtn");
+  if (upBtn) {
+    const locked = document.body.classList.contains("is-audit-locked");
+    upBtn.style.display = (locked && pendingPhotos.length) ? "inline-flex" : "none";
+  }
+  if (!pendingPhotos.length) {
+    box.innerHTML = "";
+    return;
+  }
+  box.innerHTML = pendingPhotos.map((p, idx) => `
+    <div class="cam-thumb">
+      <img src="${p.src}" alt="Audit photo" />
+      <div class="cam-thumb-foot">
+        <span>Photo ${idx + 1}</span>
+        <button type="button" class="btn-danger" onclick="removePendingPhoto(${idx})">Remove</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function syncAuditToGoogleSheet(payload) {
+  if (!GOOGLE_SHEET_WEB_APP_URL) return;
+  fetch(GOOGLE_SHEET_WEB_APP_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload)
+  })
+    .then(() => {
+      console.log("Synced to Google Sheet:", payload.zone, payload.date);
+    })
+    .catch((err) => {
+      console.error("Google Sheet sync error:", err);
+      showToast("Saved locally — Sheet sync failed");
+    });
+}
+
+async function uploadPhotosToTodayAudit() {
+  if (!pendingPhotos.length) { showToast("Add photos first"); return; }
+  const st = loadState();
+  const plant = document.getElementById("aPlant").value;
+  const posId = document.getElementById("aPosition").value;
+  const existing = getTodayAuditRecordForPosition(st, plant, posId, fixedContext.weekKey, fixedContext.daySlot);
+  if (!existing) { showToast("Submit the audit first — photos are uploaded together with it"); return; }
+  const btn = document.getElementById("uploadPhotosBtn");
+  if (btn) btn.disabled = true;
+  const entry = {
+    week: existing.week || fixedContext.weekKey,
+    date: existing.date || fixedContext.dateStr,
+    day: existing.day || fixedContext.dayLabel,
+    factory: existing.factory || (plant === "FAC-1" ? "Plant 1" : "Plant 2"),
+    zone: existing.zone || fixedContext.zoneId,
+    position: existing.position || posId,
+    auditor: existing.auditor || ""
+  };
+  await uploadAuditPhotos(entry, pendingPhotos.slice());
+  pendingPhotos = [];
+  renderPendingPhotos();
+  if (btn) btn.disabled = false;
+  showToast("Photos uploaded to today's audit");
+}
+
+async function uploadAuditPhotos(entry, photos) {
+  if (!GOOGLE_SHEET_WEB_APP_URL || !photos || !photos.length) return;
+  let ok = 0;
+  for (let i = 0; i < photos.length; i++) {
+    const m = String(photos[i].src || "").match(/^data:(.+?);base64,(.+)$/);
+    if (!m) continue;
+    try {
+      await fetch(GOOGLE_SHEET_WEB_APP_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          type: "photo",
+          week: entry.week,
+          date: entry.date,
+          day: entry.day,
+          factory: entry.factory,
+          photoZone: entry.zone,
+          position: entry.position,
+          auditor: entry.auditor,
+          filename: `${entry.factory}_${entry.zone}_${entry.date}_${i + 1}.jpg`.replace(/[^A-Za-z0-9_.-]+/g, "_"),
+          mime: m[1],
+          data: m[2]
+        })
+      });
+      ok++;
+      showToast(`Photo ${ok}/${photos.length} sent`);
+    } catch (err) {
+      console.error("Photo upload error:", err);
+      showToast("Photo upload failed — check internet");
+    }
+  }
+}
+
+function submitAudit(e) {
+  e.preventDefault();
+  if (isAuditLockedForCurrentSelection()) {
+    applyDailyAuditLockState();
+    showToast("Today's audit is already submitted and locked");
+    return;
+  }
+  const st = loadState();
+  const plant = document.getElementById("aPlant").value;
+  const posId = document.getElementById("aPosition").value;
+  const posMap = POSITION_SCHEDULES[plant] || POSITION_SCHEDULES["FAC-1"];
+  const pos = posMap[posId] || Object.values(posMap)[0];
+  const remarks = document.getElementById("aRemarks").value.trim();
+  const pct = updateScorePreview();
+  const maxPts = itemScores.length * 5;
+  const earned = itemScores.reduce((a, b) => a + b, 0);
+
+  const wkKey = fixedContext.weekKey;
+  if (!st.weeks[wkKey]) st.weeks[wkKey] = createDefaultState().weeks["Week 49"];
+  const wk = st.weeks[wkKey];
+  if (!wk.scores[plant]) wk.scores[plant] = {};
+  if (!wk.scores[plant][fixedContext.zoneId]) wk.scores[plant][fixedContext.zoneId] = [0, 0, 0, 0, 0, 0];
+
+  wk.scores[plant][fixedContext.zoneId][fixedContext.daySlot] = pct;
+
+  const photosToUpload = pendingPhotos.slice();
+
+  st.currentWeek = wkKey;
+  st.activeFactory = plant;
+
+  const logEntry = {
+    week: wkKey,
+    factory: plant === "FAC-1" ? "Plant 1" : "Plant 2",
+    position: posId,
+    zone: fixedContext.zoneId,
+    daySlot: fixedContext.daySlot,
+    day: fixedContext.dayLabel,
+    date: fixedContext.dateStr,
+    pct,
+    earned,
+    maxPts,
+    photoCount: pendingPhotos.length,
+    auditor: pos.auditorName,
+    remarks,
+    time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+  };
+
+  if (!st.auditLogs) st.auditLogs = [];
+  st.auditLogs.unshift(logEntry);
+
+  saveState(st);
+  syncAuditToGoogleSheet(logEntry);
+  uploadAuditPhotos(logEntry, photosToUpload);
+  renderZoneMapSmilies();
+  itemScores.forEach((_, idx) => {
+    itemScores[idx] = 0;
+    [0, 3, 5].forEach(v => {
+      const btn = document.getElementById(`p-${idx}-${v}`);
+      if (btn) btn.className = "pill-btn" + (v === 0 ? " active-0" : "");
+    });
+  });
+  updateScorePreview();
+  applyDailyAuditLockState();
+  pendingPhotos = [];
+  renderPendingPhotos();
+  document.getElementById("aRemarks").value = "";
+  showToast(`Submitted ${pct}% for ${fixedContext.zoneId}`);
+}
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+initPortal();
+</script>
+
+<div class="session-gate-backdrop" id="portalLoginGate" role="dialog" aria-modal="true" aria-labelledby="portalGateTitle">
+  <div class="session-gate-card">
+    <h2 class="session-gate-title" id="portalGateTitle">5S Auditor Portal Login</h2>
+    <p class="session-gate-sub">Enter your Username and Password to access the 5S audit portal.</p>
+    <form id="portalLoginForm" onsubmit="handlePortalLogin(event)">
+      <div class="login-field">
+        <label for="portalLoginUsername">Username</label>
+        <input type="text" id="portalLoginUsername" autocomplete="username" placeholder="Enter Username" required />
+      </div>
+      <div class="login-field">
+        <label for="portalLoginPassword">Password</label>
+        <input type="password" id="portalLoginPassword" autocomplete="current-password" placeholder="Enter Password" required />
+      </div>
+      <div class="login-error" id="portalLoginError">Invalid username, password, or disabled account.</div>
+      <div class="login-modal-actions">
+        <button type="submit" class="btn btn-primary" style="width:100%;">Login</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="user-mgmt-backdrop" id="userMgmtModal" role="dialog" aria-modal="true" aria-labelledby="userMgmtTitle">
+  <div class="user-mgmt-card">
+    <div class="user-mgmt-head">
+      <div>
+        <h3 class="panel-title" id="userMgmtTitle" style="margin:0;">Admin User &amp; Access Management</h3>
+        <p class="panel-desc" style="margin:2px 0 0;">Create or edit users, assign Plant 1, Plant 2, or Both Plants, and assign Position (MM, HRM, etc.).</p>
+      </div>
+      <button type="button" class="btn btn-light" onclick="closeUserMgmtModal()">Close</button>
+    </div>
+
+    <form id="userAccountForm" onsubmit="saveUserAccount(event)">
+      <input type="hidden" id="editUserOriginalUsername" value="" />
+      <div class="user-form-grid">
+        <div class="field">
+          <label for="uUsername">Username</label>
+          <input type="text" id="uUsername" placeholder="e.g. mm_p1" required />
+        </div>
+        <div class="field">
+          <label for="uPassword">Initial Password</label>
+          <input type="password" id="uPassword" placeholder="e.g. 1234" required />
+        </div>
+        <div class="field">
+          <label for="uPlantScope">Plant Access</label>
+          <select id="uPlantScope" required>
+            <option value="FAC-1">Plant 1 Only</option>
+            <option value="FAC-2">Plant 2 Only</option>
+            <option value="BOTH">Both Plants (Plant 1 &amp; Plant 2)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="uPosition">Position</label>
+          <select id="uPosition" required>
+            <option value="HRM">HRM</option>
+            <option value="HSE">HSE</option>
+            <option value="SECURITY HEAD">SECURITY HEAD</option>
+            <option value="FM">FM</option>
+            <option value="IEM">IEM</option>
+            <option value="QGM">QGM</option>
+            <option value="QAM">QAM</option>
+            <option value="MM">MM</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+        <button type="submit" class="btn btn-primary" id="saveUserBtn">Save User</button>
+        <button type="button" class="btn btn-light" onclick="resetUserForm()">Clear Form</button>
+      </div>
+    </form>
+
+    <div class="user-table-wrap">
+      <table class="user-table">
+        <thead>
+          <tr>
+            <th>Username</th>
+            <th>Password</th>
+            <th>Plant Access</th>
+            <th>Position</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="userAccountsTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="pwd-modal-backdrop" id="forcePasswordModal" role="dialog" aria-modal="true" aria-labelledby="forcePwdTitle">
+  <div class="pwd-modal-card">
+    <h3 class="login-modal-title" id="forcePwdTitle">Set Your New Password</h3>
+    <p class="login-modal-sub" id="forcePwdSub">You logged in with the temporary common password. Please set a new password to continue.</p>
+    <form id="forcePasswordForm" onsubmit="handleForcePasswordChange(event)">
+      <div class="login-field">
+        <label for="newUserPassword">New Password</label>
+        <input type="password" id="newUserPassword" autocomplete="new-password" placeholder="Enter new password" required />
+      </div>
+      <div class="login-field">
+        <label for="confirmUserPassword">Confirm New Password</label>
+        <input type="password" id="confirmUserPassword" autocomplete="new-password" placeholder="Re-enter new password" required />
+      </div>
+      <div class="pwd-strength-note">
+        Must be at least 4 characters and different from your temporary password (such as <code>1234</code>).
+      </div>
+      <div class="login-error" id="forcePasswordError">Please enter a valid new password.</div>
+      <div class="login-modal-actions">
+        <button type="button" class="btn btn-light" onclick="logoutPortalSession()">Logout</button>
+        <button type="submit" class="btn btn-primary">Save New Password</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+</body>
+</html>

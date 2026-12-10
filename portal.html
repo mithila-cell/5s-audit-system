@@ -928,7 +928,7 @@
 
 <script>
 const STORAGE_KEY = "FIVE_S_AUDIT_SHEET_V3";
-const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz4IZNYHOm6pzcDFTbiiRY3nw_x5Jfi7dqZX9NaVf2C5zvkqGFqHJo_Wf80RE-tWsNC/exec";
+const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbx3BF_dSI8D2d1MtEVyJw63QhKq8wpdy9I_f0UO_Rsu6-E30tVL1-khyll7lci3eaCY/exec";
 const DEFAULT_DAYS = ["DAY-1", "DAY-2", "DAY-3", "DAY-4", "DAY-5", "DAY-6"];
 
 const ZONE_META = [
@@ -1159,7 +1159,6 @@ function renderZoneMapSmilies() {
 
 const ADMIN_ACCOUNT = {
   username: "MithilaD",
-  defaultPasswordPlain: "Mit@1234567890-=",
   role: "ADMIN"
 };
 
@@ -1252,55 +1251,41 @@ async function derivePasswordHash(password, saltHex, iterations = 120000) {
   return bytesToHex(bits);
 }
 
-async function ensureAdminCredentialRecord() {
-  try {
-    const raw = localStorage.getItem(ADMIN_CRED_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && parsed.saltHex && parsed.hashHex) return parsed;
-    }
-  } catch (e) {}
-  const saltHex = generateSaltHex(16);
-  const iterations = 120000;
-  const hashHex = await derivePasswordHash(ADMIN_ACCOUNT.defaultPasswordPlain, saltHex, iterations);
-  const rec = { username: ADMIN_ACCOUNT.username, saltHex, iterations, hashHex };
-  try {
-    localStorage.setItem(ADMIN_CRED_KEY, JSON.stringify(rec));
-  } catch (e) {}
-  return rec;
-}
+/* ===================== USER ACCOUNTS LIVE IN THE GOOGLE SHEET (tab "Portal_Users") =====================
+   Passwords are checked by the Apps Script; the password list is never sent to the browser. */
+const ADMIN_TOKEN_KEY = "FIVE_S_ADMIN_TOKEN";
+let currentLoginPassword = "";   // kept in memory only: needed for the first-login password change
+let adminUsersCache = [];
 
-function migrateLegacyUsersIfNeeded() {
-  try {
-    const currentRaw = localStorage.getItem(USERS_STORAGE_KEY);
-    if (currentRaw) return;
-    const legacyRaw = localStorage.getItem(LEGACY_USERS_KEY);
-    if (!legacyRaw) return;
-    const legacyList = JSON.parse(legacyRaw);
-    if (!Array.isArray(legacyList)) return;
-    localStorage.removeItem(LEGACY_USERS_KEY);
-  } catch (e) {}
+async function authCall(payload) {
+  const res = await fetch(GOOGLE_SHEET_WEB_APP_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload)
+  });
+  const txt = await res.text();
+  try { return JSON.parse(txt); } catch (e) { throw new Error("Bad response from server"); }
 }
-
-function loadUsers() {
-  migrateLegacyUsersIfNeeded();
+// Checks (once) that the Google script is the NEW version, so the login never fails silently.
+let serverReady = false;
+async function ensureServerReady() {
+  if (serverReady) return "";
+  let txt;
   try {
-    const raw = localStorage.getItem(USERS_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
-    }
-  } catch (e) {}
-  return [];
-}
-
-function saveUsers(users) {
-  try {
-    localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
+    const res = await fetch(GOOGLE_SHEET_WEB_APP_URL, { method: "GET", cache: "no-store" });
+    txt = await res.text();
   } catch (e) {
-    showToast("Could not save user list");
+    return "Cannot reach the Google script. Check the internet connection. (If the internet is fine: in Apps Script > Deploy > Manage deployments, \"Who has access\" must be \"Anyone\".)";
   }
+  if (txt.indexOf("users-v3") !== -1) { serverReady = true; return ""; }
+  if (/<html|<!doctype/i.test(txt)) {
+    return "The Google script gave an error page. In Apps Script: Deploy > Manage deployments > pencil icon > Version: New version > Deploy, then click Allow.";
+  }
+  return "The Google script is still the OLD version. In Apps Script: Deploy > Manage deployments > pencil icon > Version: New version > Deploy.";
 }
+
+function getAdminToken() { try { return sessionStorage.getItem(ADMIN_TOKEN_KEY) || ""; } catch (e) { return ""; } }
+function setAdminToken(t) { try { if (t) sessionStorage.setItem(ADMIN_TOKEN_KEY, t); else sessionStorage.removeItem(ADMIN_TOKEN_KEY); } catch (e) {} }
 
 function getCurrentSession() {
   try {
@@ -1309,23 +1294,15 @@ function getCurrentSession() {
     const sess = JSON.parse(raw);
     if (!sess || !sess.username || !sess.role) return null;
     if (sess.role === "ADMIN") {
-      return {
-        username: ADMIN_ACCOUNT.username,
-        role: "ADMIN",
-        plantScope: "BOTH",
-        position: "",
-        mustChangePassword: false
-      };
+      if (!getAdminToken()) return null;
+      return { username: ADMIN_ACCOUNT.username, role: "ADMIN", plantScope: "BOTH", position: "", mustChangePassword: false };
     }
-    const users = loadUsers();
-    const u = users.find(item => item.username.toLowerCase() === String(sess.username).toLowerCase());
-    if (!u || u.active === false) return null;
     return {
-      username: u.username,
+      username: sess.username,
       role: "USER",
-      plantScope: u.plantScope || "FAC-1",
-      position: u.position || "HRM",
-      mustChangePassword: Boolean(u.mustChangePassword)
+      plantScope: sess.plantScope || "FAC-1",
+      position: sess.position || "HRM",
+      mustChangePassword: Boolean(sess.mustChangePassword)
     };
   } catch (e) {
     return null;
@@ -1377,68 +1354,28 @@ async function handleForcePasswordChange(e) {
   const errEl = document.getElementById("forcePasswordError");
   const nVal = document.getElementById("newUserPassword")?.value || "";
   const cVal = document.getElementById("confirmUserPassword")?.value || "";
+  const showErr = msg => { if (errEl) { errEl.textContent = msg; errEl.classList.add("show"); } };
 
-  if (!sess || sess.role !== "USER") {
+  if (!sess || sess.role !== "USER") { logoutPortalSession(); return; }
+  if (!currentLoginPassword) {
+    showToast("Please log in again to change your password");
     logoutPortalSession();
     return;
   }
-  if (nVal.length < 4) {
-    if (errEl) {
-      errEl.textContent = "New password must be at least 4 characters long.";
-      errEl.classList.add("show");
-    }
-    return;
-  }
-  if (nVal !== cVal) {
-    if (errEl) {
-      errEl.textContent = "New password and confirmation do not match.";
-      errEl.classList.add("show");
-    }
-    return;
-  }
-  if (COMMON_PASSWORDS.includes(nVal.trim().toLowerCase())) {
-    if (errEl) {
-      errEl.textContent = "Please choose a password other than common/default passwords like 1234.";
-      errEl.classList.add("show");
-    }
-    return;
+  if (nVal.length < 4) return showErr("New password must be at least 4 characters long.");
+  if (nVal !== cVal) return showErr("New password and confirmation do not match.");
+  if (COMMON_PASSWORDS.includes(nVal.trim().toLowerCase())) return showErr("Please choose a password other than common/default passwords like 1234.");
+  if (nVal === currentLoginPassword) return showErr("New password must be different from your current password.");
+
+  try {
+    const r = await authCall({ action: "change_password", username: sess.username, oldPassword: currentLoginPassword, newPassword: nVal });
+    if (!r || !r.ok) return showErr((r && r.error) || "Could not save the new password.");
+  } catch (err) {
+    return showErr("Cannot reach the server. Check the internet and try again.");
   }
 
-  const users = loadUsers();
-  const idx = users.findIndex(u => u.username.toLowerCase() === sess.username.toLowerCase());
-  if (idx === -1) {
-    logoutPortalSession();
-    return;
-  }
-
-  const sameAsOld = await derivePasswordHash(nVal, users[idx].saltHex, users[idx].iterations || 120000);
-  if (constantTimeEqualHex(sameAsOld, users[idx].hashHex)) {
-    if (errEl) {
-      errEl.textContent = "New password must be different from your current password.";
-      errEl.classList.add("show");
-    }
-    return;
-  }
-
-  const newSalt = generateSaltHex(16);
-  const newIter = 120000;
-  const newHash = await derivePasswordHash(nVal, newSalt, newIter);
-
-  users[idx].saltHex = newSalt;
-  users[idx].iterations = newIter;
-  users[idx].hashHex = newHash;
-  users[idx].mustChangePassword = false;
-  users[idx].passwordChangedAt = new Date().toISOString();
-
-  saveUsers(users);
-  setCurrentSession({
-    username: users[idx].username,
-    role: "USER",
-    plantScope: users[idx].plantScope || "FAC-1",
-    position: users[idx].position || "HRM",
-    mustChangePassword: false
-  });
-
+  currentLoginPassword = nVal;
+  setCurrentSession({ username: sess.username, role: "USER", plantScope: sess.plantScope, position: sess.position, mustChangePassword: false });
   if (errEl) errEl.classList.remove("show");
   closeForcePasswordModal();
   applySessionAccessRules();
@@ -1529,63 +1466,58 @@ async function handlePortalLogin(e) {
   const uVal = (document.getElementById("portalLoginUsername")?.value || "").trim();
   const pVal = document.getElementById("portalLoginPassword")?.value || "";
   const errEl = document.getElementById("portalLoginError");
+  const btn = document.querySelector("#portalLoginForm button[type=submit]");
+  const showErr = msg => { if (errEl) { errEl.textContent = msg; errEl.classList.add("show"); } };
+  if (!uVal || !pVal) return showErr("Enter your user ID and password.");
 
-  const adminRec = await ensureAdminCredentialRecord();
-  if (uVal.toLowerCase() === adminRec.username.toLowerCase()) {
-    const computedAdminHash = await derivePasswordHash(pVal, adminRec.saltHex, adminRec.iterations || 120000);
-    if (constantTimeEqualHex(computedAdminHash, adminRec.hashHex)) {
-      if (errEl) errEl.classList.remove("show");
-      setCurrentSession({ username: adminRec.username, role: "ADMIN", mustChangePassword: false });
-      applySessionAccessRules();
-      showToast(`Logged in as Admin (${adminRec.username})`);
+  const isAdminName = uVal.toLowerCase() === ADMIN_ACCOUNT.username.toLowerCase();
+  if (btn) { btn.disabled = true; btn.textContent = "Checking..."; }
+  try {
+    const notReady = await ensureServerReady();
+    if (notReady) { showErr(notReady); return; }
+    const r = await authCall({ action: isAdminName ? "admin_login" : "login", username: uVal, password: pVal });
+    if (!r || !r.ok) {
+      if (r && r.error === "ADMIN_NOT_SET") {
+        showErr("Admin password is not set yet. Open your Google Sheet > tab \"Portal_Settings\" > type your admin password in cell B1, then log in again.");
+      } else {
+        showErr((r && r.error) || "Invalid username, password, or disabled account.");
+      }
       return;
     }
-    if (errEl) errEl.classList.add("show");
-    return;
-  }
+    if (errEl) errEl.classList.remove("show");
 
-  const users = loadUsers();
-  const matched = users.find(
-    u => u.username.toLowerCase() === uVal.toLowerCase() && u.active !== false
-  );
+    if (isAdminName) {
+      setAdminToken(r.token);
+      setCurrentSession({ username: ADMIN_ACCOUNT.username, role: "ADMIN", mustChangePassword: false });
+      applySessionAccessRules();
+      showToast(`Logged in as Admin (${ADMIN_ACCOUNT.username})`);
+      return;
+    }
 
-  if (!matched || !matched.saltHex || !matched.hashHex) {
-    if (errEl) errEl.classList.add("show");
-    return;
-  }
+    const u = r.user;
+    const mustChange = Boolean(u.mustChangePassword) || COMMON_PASSWORDS.includes(pVal.trim().toLowerCase());
+    currentLoginPassword = pVal;
+    setCurrentSession({ username: u.username, role: "USER", plantScope: u.plantScope || "FAC-1", position: u.position || "HRM", mustChangePassword: mustChange });
 
-  const computedHash = await derivePasswordHash(pVal, matched.saltHex, matched.iterations || 120000);
-  if (!constantTimeEqualHex(computedHash, matched.hashHex)) {
-    if (errEl) errEl.classList.add("show");
-    return;
-  }
-
-  const mustChange = Boolean(matched.mustChangePassword) || COMMON_PASSWORDS.includes(pVal.trim().toLowerCase());
-
-  if (errEl) errEl.classList.remove("show");
-  setCurrentSession({
-    username: matched.username,
-    role: "USER",
-    plantScope: matched.plantScope || "FAC-1",
-    position: matched.position || "HRM",
-    mustChangePassword: mustChange
-  });
-
-  if (matched.plantScope === "FAC-1" || matched.plantScope === "FAC-2") {
-    const plantEl = document.getElementById("aPlant");
-    if (plantEl) plantEl.value = matched.plantScope;
-  }
-
-  applySessionAccessRules();
-  if (mustChange) {
-    showToast("First-time login: please set a new password");
-  } else {
-    showToast(`Welcome ${matched.username} (${matched.position})`);
+    if (u.plantScope === "FAC-1" || u.plantScope === "FAC-2") {
+      const plantEl = document.getElementById("aPlant");
+      if (plantEl) plantEl.value = u.plantScope;
+    }
+    applySessionAccessRules();
+    showToast(mustChange ? "First-time login: please set a new password" : `Welcome ${u.username} (${u.position})`);
+  } catch (err) {
+    showErr(err && err.message === "Bad response from server"
+      ? "The Google script gave an unexpected answer. Deploy it again: Deploy > Manage deployments > pencil icon > New version > Deploy."
+      : "Cannot reach the server. Check the internet connection and try again.");
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "Login"; }
   }
 }
 
 function logoutPortalSession() {
   setCurrentSession(null);
+  setAdminToken("");
+  currentLoginPassword = "";
   closeForcePasswordModal();
   closeUserMgmtModal();
   closeUnlockLoginModal();
@@ -1600,9 +1532,9 @@ function openUserMgmtModal() {
     return;
   }
   resetUserForm();
-  renderUserAccountsTable();
   const modal = document.getElementById("userMgmtModal");
   if (modal) modal.classList.add("open");
+  refreshUsersFromServer();
 }
 
 function closeUserMgmtModal() {
@@ -1614,9 +1546,32 @@ function resetUserForm() {
   document.getElementById("editUserOriginalUsername").value = "";
   document.getElementById("uUsername").value = "";
   document.getElementById("uPassword").value = "";
+  document.getElementById("uPassword").required = true;
   document.getElementById("uPlantScope").value = "FAC-1";
   document.getElementById("uPosition").value = "HRM";
   document.getElementById("saveUserBtn").textContent = "Save User";
+}
+
+function handleAdminAuthError(r) {
+  if (r && r.error === "auth") {
+    showToast("Admin session expired — please log in again");
+    logoutPortalSession();
+  } else {
+    showToast((r && r.error) || "Server error");
+  }
+}
+
+async function refreshUsersFromServer() {
+  const tbody = document.getElementById("userAccountsTableBody");
+  if (tbody) tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#64748b;padding:14px;">Loading users from Google Sheet...</td></tr>`;
+  try {
+    const r = await authCall({ action: "users_list", token: getAdminToken() });
+    if (!r || !r.ok) { handleAdminAuthError(r); return; }
+    adminUsersCache = r.users || [];
+    renderUserAccountsTable();
+  } catch (err) {
+    if (tbody) tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#b91c1c;padding:14px;">Cannot reach the server. Check the internet connection.</td></tr>`;
+  }
 }
 
 async function saveUserAccount(e) {
@@ -1630,92 +1585,64 @@ async function saveUserAccount(e) {
   const plantScope = document.getElementById("uPlantScope").value;
   const position = document.getElementById("uPosition").value;
 
-  if (!username || !password) return;
+  if (!username) return;
+  if (!origUsername && !password) { showToast("Password is required for a new user"); return; }
   if (username.toLowerCase() === ADMIN_ACCOUNT.username.toLowerCase()) {
     showToast("Cannot overwrite Admin account here");
     return;
   }
 
-  const users = loadUsers();
-  const duplicateIdx = users.findIndex(
-    u => u.username.toLowerCase() === username.toLowerCase() && u.username.toLowerCase() !== origUsername.toLowerCase()
-  );
-  if (duplicateIdx !== -1) {
-    showToast("Username already exists");
-    return;
+  const btn = document.getElementById("saveUserBtn");
+  if (btn) btn.disabled = true;
+  try {
+    const r = await authCall({ action: "user_save", token: getAdminToken(), originalUsername: origUsername, username, password, plantScope, position });
+    if (!r || !r.ok) { handleAdminAuthError(r); return; }
+    resetUserForm();
+    await refreshUsersFromServer();
+    showToast(`Saved user ${username} (saved in Google Sheet)`);
+  } catch (err) {
+    showToast("Cannot reach the server");
+  } finally {
+    if (btn) btn.disabled = false;
   }
-
-  const saltHex = generateSaltHex(16);
-  const iterations = 120000;
-  const hashHex = await derivePasswordHash(password, saltHex, iterations);
-  const isCommonTemp = COMMON_PASSWORDS.includes(password.trim().toLowerCase());
-
-  if (origUsername) {
-    const idx = users.findIndex(u => u.username.toLowerCase() === origUsername.toLowerCase());
-    if (idx !== -1) {
-      users[idx] = {
-        ...users[idx],
-        username,
-        saltHex,
-        iterations,
-        hashHex,
-        plantScope,
-        position,
-        mustChangePassword: isCommonTemp ? true : Boolean(users[idx].mustChangePassword)
-      };
-    }
-  } else {
-    users.push({
-      username,
-      saltHex,
-      iterations,
-      hashHex,
-      plantScope,
-      position,
-      active: true,
-      mustChangePassword: true
-    });
-  }
-
-  saveUsers(users);
-  resetUserForm();
-  renderUserAccountsTable();
-  showToast(isCommonTemp ? `Saved ${username} (must change password on 1st login)` : `Saved user ${username}`);
 }
 
 function editUserAccount(username) {
-  const users = loadUsers();
-  const u = users.find(item => item.username === username);
+  const u = adminUsersCache.find(item => item.username === username);
   if (!u) return;
   document.getElementById("editUserOriginalUsername").value = u.username;
   document.getElementById("uUsername").value = u.username;
   document.getElementById("uPassword").value = "";
+  document.getElementById("uPassword").required = false;
+  document.getElementById("uPassword").placeholder = "leave empty to keep the password";
   document.getElementById("uPlantScope").value = u.plantScope || "FAC-1";
   document.getElementById("uPosition").value = u.position || "HRM";
   document.getElementById("saveUserBtn").textContent = "Update User";
 }
 
-function toggleUserActive(username) {
-  const users = loadUsers();
-  const idx = users.findIndex(item => item.username === username);
-  if (idx === -1) return;
-  users[idx].active = users[idx].active === false ? true : false;
-  saveUsers(users);
-  renderUserAccountsTable();
-  showToast(`${username} is now ${users[idx].active ? "Active" : "Disabled"}`);
+async function toggleUserActive(username) {
+  try {
+    const r = await authCall({ action: "user_toggle", token: getAdminToken(), username });
+    if (!r || !r.ok) { handleAdminAuthError(r); return; }
+    await refreshUsersFromServer();
+    showToast(`${username} is now ${r.active ? "Active" : "Disabled"}`);
+  } catch (err) { showToast("Cannot reach the server"); }
 }
 
-function deleteUserAccount(username) {
-  const users = loadUsers().filter(item => item.username !== username);
-  saveUsers(users);
-  renderUserAccountsTable();
-  showToast(`Deleted user ${username}`);
+async function deleteUserAccount(username) {
+  if (!confirm(`Delete user "${username}"?`)) return;
+  try {
+    const r = await authCall({ action: "user_delete", token: getAdminToken(), username });
+    if (!r || !r.ok) { handleAdminAuthError(r); return; }
+    await refreshUsersFromServer();
+    showToast(`Deleted user ${username}`);
+  } catch (err) { showToast("Cannot reach the server"); }
 }
 
 function renderUserAccountsTable() {
   const tbody = document.getElementById("userAccountsTableBody");
   if (!tbody) return;
-  const users = loadUsers();
+  const users = adminUsersCache;
   if (!users.length) {
     tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#64748b;padding:14px;">No users created yet. Add a user above.</td></tr>`;
     return;
@@ -1724,6 +1651,7 @@ function renderUserAccountsTable() {
   tbody.innerHTML = users.map(u => {
     const isActive = u.active !== false;
     const pwdStatus = u.mustChangePassword ? "Temp (Change on 1st Login)" : "Set (Hashed)";
+    const q = String(u.username).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
     return `
       <tr>
         <td><strong>${escapeHtml(u.username)}</strong></td>
@@ -1732,9 +1660,9 @@ function renderUserAccountsTable() {
         <td><strong>${escapeHtml(u.position)}</strong></td>
         <td><span class="status-pill ${isActive ? "status-active" : "status-disabled"}">${isActive ? "Active" : "Disabled"}</span></td>
         <td style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-light" style="min-height:30px;padding:4px 8px;font-size:11.5px;" onclick="editUserAccount('${escapeHtml(u.username)}')">Edit</button>
-          <button type="button" class="btn btn-light" style="min-height:30px;padding:4px 8px;font-size:11.5px;" onclick="toggleUserActive('${escapeHtml(u.username)}')">${isActive ? "Disable" : "Enable"}</button>
-          <button type="button" class="btn-danger" onclick="deleteUserAccount('${escapeHtml(u.username)}')">Delete</button>
+          <button type="button" class="btn btn-light" style="min-height:30px;padding:4px 8px;font-size:11.5px;" onclick="editUserAccount('${escapeHtml(q)}')">Edit</button>
+          <button type="button" class="btn btn-light" style="min-height:30px;padding:4px 8px;font-size:11.5px;" onclick="toggleUserActive('${escapeHtml(q)}')">${isActive ? "Disable" : "Enable"}</button>
+          <button type="button" class="btn-danger" onclick="deleteUserAccount('${escapeHtml(q)}')">Delete</button>
         </td>
       </tr>
     `;
@@ -2326,7 +2254,7 @@ initPortal();
         </div>
         <div class="field">
           <label for="uPassword">Initial Password</label>
-          <input type="password" id="uPassword" placeholder="e.g. 1234" required />
+          <input type="password" id="uPassword" placeholder="temporary password (user changes it at 1st login)" required />
         </div>
         <div class="field">
           <label for="uPlantScope">Plant Access</label>

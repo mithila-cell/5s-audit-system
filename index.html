@@ -961,7 +961,7 @@
   .pz-chart { border: 2px solid #cbd5e1; border-radius: 12px; padding: 8px 14px 8px 8px; display: flex; flex-direction: column; min-height: 0; }
   .pz-chart-title { font-size: 15px; font-weight: 900; color: #475569; text-align: center; margin-bottom: 4px; }
   .pz-plot { flex: 1; position: relative; min-height: 0; padding-left: 30px; }
-  .pz-inner { position: absolute; left: 30px; right: 0; top: 30px; bottom: 44px; }
+  .pz-inner { position: absolute; left: 30px; right: 0; top: 30px; bottom: 66px; }
   .pz-gl { position: absolute; left: 0; right: 0; border-top: 1px dashed #cbd5e1; height: 0; }
   .pz-gl span { position: absolute; left: -30px; top: -8px; font-size: 12px; font-weight: 800; color: #64748b; width: 26px; text-align: right; }
   .pz-cols { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; }
@@ -995,6 +995,8 @@
   .pz-val-m { font-size: 10px !important; }
   .pz-x-m b { font-size: 11px !important; }
   .pz-x-m span { font-size: 10px !important; }
+  .pz-pos { font-style: normal; font-size: 13px; font-weight: 900; color: #0f3d6e; margin-top: 2px; }
+  .pz-pos-miss { color: #dc2626; }
 </style>
 </head>
 <body>
@@ -1385,6 +1387,24 @@ function parseGvizResponse(text) {
     };
   }).filter(rec => rec.zone && ZONES_LIST.includes(rec.zone));
 }
+/* ===================== AUDIT SCHEDULE (who audits which zone on which day) =====================
+   index 0..5 = Saturday .. Thursday (same for Plant 1 and Plant 2) */
+const ZONE_SCHEDULE = {
+  "ZONE A": ["HRM", "HSE", "SECURITY HEAD", "FM", "IEM", "QGM"],
+  "ZONE B": ["HSE", "SECURITY HEAD", "FM", "IEM", "QGM", "QAM"],
+  "ZONE C": ["SECURITY HEAD", "FM", "IEM", "QGM", "QAM", "MM"],
+  "ZONE D & J": ["FM", "IEM", "QGM", "QAM", "MM", "HRM"],
+  "ZONE E": ["IEM", "QGM", "QAM", "MM", "HRM", "HSE"],
+  "ZONE F": ["QGM", "QAM", "MM", "HRM", "HSE", "SECURITY HEAD"],
+  "ZONE G": ["QAM", "MM", "HRM", "HSE", "SECURITY HEAD", "FM"],
+  "ZONE H": ["MM", "HRM", "HSE", "SECURITY HEAD", "FM", "IEM"]
+};
+function scheduledPosition(zone, dayMs) {
+  const idx = (new Date(dayMs).getDay() + 1) % 7; // Sat=0 .. Thu=5, Fri=6
+  const list = ZONE_SCHEDULE[zone];
+  return list && idx <= 5 ? list[idx] : "";
+}
+
 /* ===================== HISTORICAL AUDITS (typed in from the Excel check-lists, 05-08 Dec 2026) =====================
    [plant, zone, date, day, earned, max, percentage]
    A zone / plant that is NOT listed for a date = audit was not done that day (counts as 0 percent).
@@ -1392,10 +1412,14 @@ function parseGvizResponse(text) {
 const HISTORICAL_AUDITS = [["PLANT-1","ZONE B","05-12-2026","DAY-1",16,20,80],["PLANT-2","ZONE B","05-12-2026","DAY-1",16,20,80],["PLANT-1","ZONE C","05-12-2026","DAY-1",14,20,70],["PLANT-2","ZONE C","05-12-2026","DAY-1",14,20,70],["PLANT-2","ZONE D & J","05-12-2026","DAY-1",12,20,60],["PLANT-1","ZONE E","05-12-2026","DAY-1",11,15,73],["PLANT-2","ZONE E","05-12-2026","DAY-1",3,15,20],["PLANT-1","ZONE F","05-12-2026","DAY-1",11,15,73],["PLANT-2","ZONE F","05-12-2026","DAY-1",9,15,60],["PLANT-1","ZONE G","05-12-2026","DAY-1",12,20,60],["PLANT-2","ZONE G","05-12-2026","DAY-1",18,20,90],["PLANT-1","ZONE H","05-12-2026","DAY-1",12,25,48],["PLANT-2","ZONE H","05-12-2026","DAY-1",15,25,60],["PLANT-1","ZONE A","06-12-2026","DAY-2",6,10,60],["PLANT-2","ZONE A","06-12-2026","DAY-2",6,10,60],["PLANT-1","ZONE B","06-12-2026","DAY-2",14,20,70],["PLANT-2","ZONE B","06-12-2026","DAY-2",14,20,70],["PLANT-1","ZONE C","06-12-2026","DAY-2",3,20,15],["PLANT-1","ZONE F","06-12-2026","DAY-2",9,15,60],["PLANT-2","ZONE F","06-12-2026","DAY-2",13,15,87],["PLANT-1","ZONE G","06-12-2026","DAY-2",14,20,70],["PLANT-2","ZONE G","06-12-2026","DAY-2",16,20,80],["PLANT-1","ZONE B","07-12-2026","DAY-3",6,20,30],["PLANT-2","ZONE B","07-12-2026","DAY-3",12,20,60],["PLANT-1","ZONE C","07-12-2026","DAY-3",9,20,45],["PLANT-2","ZONE C","07-12-2026","DAY-3",9,20,45],["PLANT-2","ZONE D & J","07-12-2026","DAY-3",12,20,60],["PLANT-1","ZONE E","07-12-2026","DAY-3",9,15,60],["PLANT-2","ZONE E","07-12-2026","DAY-3",13,15,87],["PLANT-1","ZONE F","07-12-2026","DAY-3",11,15,73],["PLANT-1","ZONE H","07-12-2026","DAY-3",21,25,84],["PLANT-2","ZONE H","07-12-2026","DAY-3",21,25,84],["PLANT-1","ZONE A","08-12-2026","DAY-4",6,10,60],["PLANT-1","ZONE D & J","08-12-2026","DAY-4",12,20,60],["PLANT-2","ZONE D & J","08-12-2026","DAY-4",14,20,70],["PLANT-1","ZONE E","08-12-2026","DAY-4",11,15,73],["PLANT-2","ZONE E","08-12-2026","DAY-4",9,15,60],["PLANT-1","ZONE G","08-12-2026","DAY-4",14,20,70],["PLANT-2","ZONE G","08-12-2026","DAY-4",16,20,80],["PLANT-1","ZONE H","08-12-2026","DAY-4",17,25,68],["PLANT-2","ZONE H","08-12-2026","DAY-4",17,25,68]];
 const HISTORY_FROM = "05-12-2026";
 const HISTORY_TO = "08-12-2026";
-const HISTORICAL_RECORDS = HISTORICAL_AUDITS.map(r => ({
-  timestamp: r[2], week: "", date: r[2], day: r[3], plantCode: r[0], position: "Excel", auditor: "Excel record",
-  zone: r[1], earned: r[4], maxPts: r[5], pct: r[6], remarks: "From Excel check-list", dateDerived: false
-}));
+const HISTORICAL_RECORDS = HISTORICAL_AUDITS.map(r => {
+  const [dd, mm, yy] = r[2].split("-").map(Number);
+  const who = scheduledPosition(r[1], new Date(yy, mm - 1, dd).getTime());
+  return {
+    timestamp: r[2], week: "", date: r[2], day: r[3], plantCode: r[0], position: who, auditor: who,
+    zone: r[1], earned: r[4], maxPts: r[5], pct: r[6], remarks: "From Excel check-list", dateDerived: false
+  };
+});
 
 function mergeRecords(sheetRecs, localRecs) {
   const fromMs = parseAuditDateToMs(HISTORY_FROM);
@@ -1814,7 +1838,9 @@ function zonePrintPageHtml(i, stats, weekStartMs, plantCode, plantTitle) {
 
   const cols = slots.map((sl, idx) => {
     const d = addDays(ws, idx);
-    const axis = `<div class="pz-x"><b>${WD_SHORT[d.getDay()].toUpperCase()}</b><span>${fmtDM(d)}</span></div>`;
+    const who = sl.rec ? (sl.rec.position || "") : scheduledPosition(z, sl.ms);
+    const missed = !sl.rec && sl.value === 0;
+    const axis = `<div class="pz-x"><b>${WD_SHORT[d.getDay()].toUpperCase()}</b><span>${fmtDM(d)}</span><i class="pz-pos${missed ? " pz-pos-miss" : ""}">${escapeHtml(who)}</i></div>`;
     let inner;
     if (sl.value === null) {
       inner = `<div class="pz-val pz-none" style="bottom:4px;">${sl.ms >= todayMs ? "pending" : "—"}</div>`;
@@ -2196,7 +2222,7 @@ function renderDashboard() {
         return { hasData: false, pct: 0, dayTag: dTag, titleTip: `${z} • ${dTag}: not audited yet` };
       }
       const pct = sl.value;
-      const tip = sl.rec ? `${z} • ${dTag} (${sl.rec.position || ""}): ${pct}%` : `${z} • ${dTag}: audit not done = 0%`;
+      const tip = sl.rec ? `${z} • ${dTag} (${sl.rec.position || ""}): ${pct}%` : `${z} • ${dTag}: audit not done = 0% (${scheduledPosition(z, sl.ms)})`;
       return { hasData: true, pct, dayTag: dTag, titleTip: tip };
     });
 
@@ -2314,12 +2340,20 @@ function renderZoneModal() {
   });
   document.getElementById("zmChart").innerHTML = cols;
 
-  const recs = zs.days.filter(x => x.rec);
-  const rows = recs.map(x => {
-    const r = x.rec;
+  const listDays = zs.days.filter(x => x.rec || (x.value === 0));
+  const rows = listDays.map(x => {
     const d = new Date(x.ms);
+    const dateTxt = `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()}`;
+    if (!x.rec) {
+      return `<tr style="background:#fef2f2;">
+      <td>${dateTxt}</td><td>${escapeHtml(WD_SHORT[d.getDay()])}</td>
+      <td>${escapeHtml(scheduledPosition(z, x.ms))}</td><td>—</td>
+      <td><b style="color:#dc2626;">0%</b></td><td style="color:#dc2626;font-weight:800;">Audit not done</td>
+    </tr>`;
+    }
+    const r = x.rec;
     return `<tr>
-      <td>${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()}</td>
+      <td>${dateTxt}</td>
       <td>${escapeHtml(WD_SHORT[d.getDay()])}</td>
       <td>${escapeHtml(r.position || "")}</td>
       <td>${escapeHtml(String(r.earned))} / ${escapeHtml(String(r.maxPts))}</td>
@@ -2327,7 +2361,7 @@ function renderZoneModal() {
       <td>${escapeHtml(r.remarks || "")}</td>
     </tr>`;
   }).join("");
-  document.getElementById("zmTable").innerHTML = recs.length ? `
+  document.getElementById("zmTable").innerHTML = listDays.length ? `
     <table class="zm-table">
       <thead><tr><th>Date</th><th>Day</th><th>Auditor</th><th>Score</th><th>%</th><th>Remarks</th></tr></thead>
       <tbody>${rows}</tbody>

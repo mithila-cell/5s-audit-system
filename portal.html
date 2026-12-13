@@ -2,9 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0f3d6e" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="5S Audit" />
 <title>5S Auditor Portal — Plant & Position Auto-Audit</title>
-<script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=s06yhHEBUcf1axrd8z40XkrXiGh-DqP6cC3eRSylYSglfd-2LEFI3IQ3D8dLzcvo1yg88_x6ONAB18nzUhwF_SGTjFw6R1yeE0aF0L1PMPVM_nGE0VOWkPOQWZ1yTUgZvDSfI0u6DdZ9VGhy_zZW8geoDyBAwi2p2RCNUSOIRhuJYY52onNdbfnkCO1Ng1m1cC83Q43KOM_JuKln2YugRWgYlQ93URG-GJoGbEJo6UNVjvKuQ0V0mUZi237CuIJFIJjKL9PjgzQFxQjfZJcPAMRyd4vp0qtZbaiYsx__T6JKf1k-wNzI8A_EPDo3hhRGRz66KGZ994RTJFLoDsDJ9eYutLZ4GYnKPKr52fsbawc" charset="UTF-8"></script><style>
+<style>
   :root {
     --bg: #eef4fa;
     --card: #ffffff;
@@ -772,6 +776,8 @@
   .file-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
   .cam-label { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
   #uploadPhotosBtn { display: none; margin-top: 8px; width: 100%; justify-content: center; }
+  #outboxBar { position: sticky; top: 0; z-index: 60; background: #fef3c7; color: #78350f; border-bottom: 2px solid #f59e0b; padding: 8px 14px; font-size: 13px; font-weight: 800; display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  #outboxBar button { background: #0f3d6e; color: #fff; border: 0; border-radius: 8px; padding: 6px 12px; font-weight: 800; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -788,6 +794,8 @@
     <button type="button" class="btn btn-light" id="logoutBtn" onclick="logoutPortalSession()" style="display:none;">Logout</button>
   </div>
 </header>
+
+<div id="outboxBar" style="display:none;"><span id="outboxText"></span> <button type="button" onclick="flushOutbox(true)">Send now</button></div>
 
 <main class="container">
   <section class="panel">
@@ -2058,21 +2066,76 @@ function renderPendingPhotos() {
   `).join("");
 }
 
+/* ===================== OUTBOX: audits & photos are never lost on a weak phone signal =====================
+   Everything is queued on the phone first, sent right away, and re-sent automatically
+   (when the signal returns / every minute) until the Google script confirms it. */
+const OUTBOX_KEY = "FIVE_S_PORTAL_OUTBOX_V1";
+let outboxMem = null;      // used only if the phone storage is full
+let outboxFlushing = false;
+
+function outboxLoad() {
+  if (outboxMem) return outboxMem;
+  try { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || "[]"); } catch (e) { return []; }
+}
+function outboxSave(list) {
+  try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(list)); outboxMem = null; }
+  catch (e) { outboxMem = list; }   // storage full: keep in memory for this session
+  renderOutboxBar();
+}
+function outboxEnqueue(payload) {
+  const list = outboxLoad();
+  list.push({ id: Date.now() + "-" + Math.random().toString(36).slice(2, 8), payload });
+  outboxSave(list);
+}
+function renderOutboxBar() {
+  const bar = document.getElementById("outboxBar");
+  if (!bar) return;
+  const n = outboxLoad().length;
+  bar.style.display = n ? "flex" : "none";
+  const t = document.getElementById("outboxText");
+  if (t) t.textContent = `⏳ ${n} item${n > 1 ? "s" : ""} waiting to be sent to Google Sheet (will retry automatically)`;
+}
+
+async function flushOutbox(manual) {
+  if (outboxFlushing || !GOOGLE_SHEET_WEB_APP_URL) return;
+  outboxFlushing = true;
+  let sent = 0, failed = false;
+  try {
+    let list = outboxLoad();
+    while (list.length) {
+      const item = list[0];
+      let ok = false;
+      try {
+        const res = await fetch(GOOGLE_SHEET_WEB_APP_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(item.payload)
+        });
+        let j = null;
+        try { j = JSON.parse(await res.text()); } catch (e) {}
+        ok = res.ok && (!j || j.ok !== false);
+      } catch (e) { ok = false; }
+      if (!ok) { failed = true; break; }
+      list = outboxLoad().filter(x => x.id !== item.id);
+      outboxSave(list);
+      sent++;
+    }
+  } finally {
+    outboxFlushing = false;
+    renderOutboxBar();
+  }
+  if (sent && !failed) showToast(sent > 1 ? `${sent} items sent to Google Sheet ✔` : "Sent to Google Sheet ✔");
+  else if (failed && manual) showToast("Still no connection — will retry automatically");
+}
+window.addEventListener("online", () => flushOutbox(false));
+document.addEventListener("visibilitychange", () => { if (!document.hidden && outboxLoad().length) flushOutbox(false); });
+setInterval(() => { if (!document.hidden && outboxLoad().length) flushOutbox(false); }, 60000);
+setTimeout(() => { renderOutboxBar(); if (outboxLoad().length) flushOutbox(false); }, 1200);
+
 function syncAuditToGoogleSheet(payload) {
   if (!GOOGLE_SHEET_WEB_APP_URL) return;
-  fetch(GOOGLE_SHEET_WEB_APP_URL, {
-    method: "POST",
-    mode: "no-cors",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify(payload)
-  })
-    .then(() => {
-      console.log("Synced to Google Sheet:", payload.zone, payload.date);
-    })
-    .catch((err) => {
-      console.error("Google Sheet sync error:", err);
-      showToast("Saved locally — Sheet sync failed");
-    });
+  outboxEnqueue(payload);
+  flushOutbox(false);
 }
 
 async function uploadPhotosToTodayAudit() {
@@ -2102,36 +2165,26 @@ async function uploadPhotosToTodayAudit() {
 
 async function uploadAuditPhotos(entry, photos) {
   if (!GOOGLE_SHEET_WEB_APP_URL || !photos || !photos.length) return;
-  let ok = 0;
+  let queued = 0;
   for (let i = 0; i < photos.length; i++) {
     const m = String(photos[i].src || "").match(/^data:(.+?);base64,(.+)$/);
     if (!m) continue;
-    try {
-      await fetch(GOOGLE_SHEET_WEB_APP_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          type: "photo",
-          week: entry.week,
-          date: entry.date,
-          day: entry.day,
-          factory: entry.factory,
-          photoZone: entry.zone,
-          position: entry.position,
-          auditor: entry.auditor,
-          filename: `${entry.factory}_${entry.zone}_${entry.date}_${i + 1}.jpg`.replace(/[^A-Za-z0-9_.-]+/g, "_"),
-          mime: m[1],
-          data: m[2]
-        })
-      });
-      ok++;
-      showToast(`Photo ${ok}/${photos.length} sent`);
-    } catch (err) {
-      console.error("Photo upload error:", err);
-      showToast("Photo upload failed — check internet");
-    }
+    outboxEnqueue({
+      type: "photo",
+      week: entry.week,
+      date: entry.date,
+      day: entry.day,
+      factory: entry.factory,
+      photoZone: entry.zone,
+      position: entry.position,
+      auditor: entry.auditor,
+      filename: `${entry.factory}_${entry.zone}_${entry.date}_${i + 1}.jpg`.replace(/[^A-Za-z0-9_.-]+/g, "_"),
+      mime: m[1],
+      data: m[2]
+    });
+    queued++;
   }
+  if (queued) { showToast(`${queued} photo(s) queued — sending...`); flushOutbox(false); }
 }
 
 function submitAudit(e) {

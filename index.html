@@ -950,7 +950,7 @@
   .zb-print:hover { background: #fff; }
   .zb-head { position: relative; }
 
-  .pz-page { box-sizing: border-box; width: 100%; height: 194mm; padding: 0; display: flex; flex-direction: column; gap: 10px; font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #0f172a; page-break-after: always; break-after: page; }
+  .pz-page { box-sizing: border-box; width: 297mm; height: 209mm; padding: 7mm; overflow: hidden; display: flex; flex-direction: column; gap: 10px; font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #0f172a; page-break-after: always; break-after: page; }
   .pz-page:last-child { page-break-after: auto; break-after: auto; }
   .pz-top { background: linear-gradient(90deg, #0b2c4d, #1d5fa3 60%, #0e7490); color: #fff; border-radius: 10px; padding: 10px 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 5px solid #eab308; }
   .pz-title { font-size: 26px; font-weight: 900; letter-spacing: 1px; }
@@ -984,10 +984,10 @@
   .pz-stat b { display: block; font-size: 34px; font-weight: 900; line-height: 1.15; }
   .pz-stat small { display: block; font-size: 12.5px; font-weight: 700; color: #334155; }
 
-  @page { size: A4 landscape; margin: 7mm; }
+  @page { size: A4 landscape; margin: 0; }
   @media print {
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-    html, body { background: #ffffff !important; height: auto !important; overflow: visible !important; }
+    html, body { background: #ffffff !important; height: auto !important; overflow: visible !important; margin: 0 !important; padding: 0 !important; }
     body > *:not(#printZones) { display: none !important; }
     #printZones { display: block !important; }
   }
@@ -1945,7 +1945,7 @@ function pzLeft(z, plantCode) {
         <div class="pz-zone">${escapeHtml(z)}</div>
         <div class="pz-photo">${ownerPhotoHtml(plantCode, z, 220)}</div>
         <div class="pz-owner">${escapeHtml(owner.name || "")}</div>
-        <div class="pz-role">ZONE OWNER</div>
+        <div class="pz-role">ZONE LEADER</div>
       </div>`;
 }
 function pzGrid() {
@@ -1994,8 +1994,8 @@ function zonePrintPageHtml(i, stats, weekStartMs, plantCode, plantTitle) {
     </div>
     <div class="pz-stats">
       <div class="pz-stat" style="border-color:${col};"><span>${escapeHtml(plantTitle)}</span><b>${escapeHtml(wkLabel.toUpperCase())}</b><small>${escapeHtml(weekRangeText(weekStartMs))}</small></div>
-      <div class="pz-stat" style="border-color:${col};"><span>${escapeHtml(z)} — WEEK AVG</span><b>${fmtPct(zWeek)}</b><small>${escapeHtml(plantTitle)} week avg: ${fmtPct(stats.weekCount ? stats.weekAvg : null)}</small></div>
-      <div class="pz-stat" style="border-color:${col};"><span>${escapeHtml(z)} — MONTH AVG</span><b>${fmtPct(zMonth)}</b><small>${escapeHtml(plantTitle)} month avg: ${fmtPct(stats.monthCount ? stats.monthAvg : null)} (${escapeHtml(monthName)})</small></div>
+      <div class="pz-stat" style="border-color:${col};"><span>${escapeHtml(z)} — WEEK AVG</span><b>${fmtPct(zWeek)}</b><small>&nbsp;</small></div>
+      <div class="pz-stat" style="border-color:${col};"><span>${escapeHtml(z)} — MONTH AVG</span><b>${fmtPct(zMonth)}</b><small>${escapeHtml(monthName)} ${stats.month.y}</small></div>
     </div>
   </section>`;
 }
@@ -2032,7 +2032,7 @@ function zoneMonthPrintPageHtml(i, y, m, ser, plantCode, plantTitle) {
     </div>
     <div class="pz-stats">
       <div class="pz-stat" style="border-color:${col};"><span>${escapeHtml(plantTitle)}</span><b>${escapeHtml(monthName.toUpperCase())}</b><small>${y} • 1 – ${ser.dim}</small></div>
-      <div class="pz-stat" style="border-color:${col};"><span>${escapeHtml(z)} — MONTH AVG</span><b>${fmtPct(zs.avg)}</b><small>${escapeHtml(plantTitle)} month avg: ${fmtPct(ser.plantAvg)}</small></div>
+      <div class="pz-stat" style="border-color:${col};"><span>${escapeHtml(z)} — MONTH AVG</span><b>${fmtPct(zs.avg)}</b><small>${escapeHtml(monthName)} ${y}</small></div>
       <div class="pz-stat" style="border-color:${col};"><span>AUDITS DONE</span><b>${zs.audits} <span style="font-size:16px;">/ ${zs.count} days</span></b><small>Missed days (0%): ${zs.missed}</small></div>
     </div>
   </section>`;
@@ -2086,7 +2086,10 @@ function confirmPrint() {
   closePrintDialog();
   setTimeout(() => window.print(), 80);
 }
-window.addEventListener("afterprint", () => { const h = document.getElementById("printZones"); if (h) h.innerHTML = ""; });
+let titleBackup = "";
+window.addEventListener("beforeprint", () => { titleBackup = document.title; document.title = " "; });
+window.addEventListener("afterprint", () => {
+  if (titleBackup) { document.title = titleBackup; titleBackup = ""; } const h = document.getElementById("printZones"); if (h) h.innerHTML = ""; });
 
 /* ===================== WEEK / MONTH HELPERS =====================
    Audit week = Saturday → Thursday (Friday is the day off).

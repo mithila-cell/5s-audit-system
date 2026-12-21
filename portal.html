@@ -2376,7 +2376,33 @@ function openSignup() {
   document.getElementById("signupDone").style.display = "none";
   document.getElementById("signupError").classList.remove("show");
   document.getElementById("signupModal").classList.add("open");
-  setTimeout(() => document.getElementById("suFullName").focus(), 40);
+  document.getElementById("suUsername").dataset.edited = "";
+  setTimeout(() => document.getElementById("suFirstName").focus(), 40);
+}
+// "Mithila" + "Dhanarathna" -> "MithilaD"
+function makeUsername(first, last) {
+  const clean = v => String(v || "").normalize("NFKD").replace(/[^A-Za-z0-9]/g, "");
+  const f = clean(String(first).trim().split(/\s+/)[0]);
+  const l = clean(last);
+  if (!f) return "";
+  return (f.charAt(0).toUpperCase() + f.slice(1)) + (l ? l.charAt(0).toUpperCase() : "");
+}
+let suSuggestTimer = null, suSuggestSeq = 0;
+function suAutoUsername() {
+  const u = document.getElementById("suUsername");
+  if (u.dataset.edited === "1") return;
+  const first = document.getElementById("suFirstName").value, last = document.getElementById("suLastName").value;
+  u.value = makeUsername(first, last).slice(0, 30);
+  // ask the server for the first FREE one: MithilaD -> MithilaDh -> MithilaDha ...
+  clearTimeout(suSuggestTimer);
+  if (!u.value) return;
+  const seq = ++suSuggestSeq;
+  suSuggestTimer = setTimeout(async () => {
+    try {
+      const r = await authCall({ action: "username_suggest", firstName: first, lastName: last });
+      if (seq === suSuggestSeq && r && r.ok && r.username && u.dataset.edited !== "1") u.value = r.username;
+    } catch (e) {}
+  }, 600);
 }
 function closeSignup() { document.getElementById("signupModal").classList.remove("open"); }
 async function submitSignup(e) {
@@ -2384,13 +2410,17 @@ async function submitSignup(e) {
   const errEl = document.getElementById("signupError");
   const showErr = msg => { errEl.textContent = msg; errEl.classList.add("show"); };
   errEl.classList.remove("show");
-  const fullName = document.getElementById("suFullName").value.trim();
+  const firstName = document.getElementById("suFirstName").value.trim();
+  const lastName = document.getElementById("suLastName").value.trim();
+  const cap = v => v.split(/\s+/).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  const fullName = `${cap(firstName)} ${cap(lastName)}`.trim();
   const username = document.getElementById("suUsername").value.trim();
   const password = document.getElementById("suPassword").value;
   const confirmPw = document.getElementById("suPassword2").value;
   const plantScope = document.getElementById("suPlant").value;
   const position = document.getElementById("suPosition").value;
-  if (!fullName) return showErr("Enter your full name.");
+  if (!firstName) return showErr("Enter your first name.");
+  if (!lastName) return showErr("Enter your last name.");
   if (!/^[A-Za-z0-9._-]{3,30}$/.test(username)) return showErr("Username: 3-30 letters or numbers, no spaces (you can use . _ -).");
   if (!plantScope) return showErr("Choose your plant.");
   if (!position) return showErr("Choose your position.");
@@ -2402,10 +2432,11 @@ async function submitSignup(e) {
   try {
     const notReady = await ensureServerReady();
     if (notReady) return showErr(notReady);
-    const r = await authCall({ action: "signup", fullName, username, password, plantScope, position });
+    const auto = document.getElementById("suUsername").dataset.edited !== "1";
+    const r = await authCall({ action: "signup", fullName, firstName, lastName, autoUsername: auto, username, password, plantScope, position });
     if (!r || !r.ok) return showErr((r && r.error) || "Could not send the sign-up.");
     document.getElementById("signupForm").style.display = "none";
-    document.getElementById("signupDoneUser").textContent = username;
+    document.getElementById("signupDoneUser").textContent = r.username || username;
     document.getElementById("signupDone").style.display = "block";
   } catch (err) {
     showErr("Cannot reach the server. Check the internet connection and try again.");
@@ -2714,8 +2745,10 @@ initPortal();
     <p class="login-modal-sub">Fill in your details. You can log in after the admin approves your account.</p>
     <form id="signupForm" onsubmit="submitSignup(event)">
       <div class="su-grid">
-        <div class="full"><label for="suFullName">Full name</label><input type="text" id="suFullName" maxlength="60" autocomplete="name" required /></div>
-        <div class="full"><label for="suUsername">Username (for login)</label><input type="text" id="suUsername" maxlength="30" autocomplete="username" autocapitalize="none" placeholder="e.g. ahmed_qgm" required /></div>
+        <div><label for="suFirstName">First name</label><input type="text" id="suFirstName" maxlength="30" autocomplete="given-name" oninput="suAutoUsername()" required /></div>
+        <div><label for="suLastName">Last name</label><input type="text" id="suLastName" maxlength="30" autocomplete="family-name" oninput="suAutoUsername()" required /></div>
+        <div class="full"><label for="suUsername">Username (for login — made automatically)</label><input type="text" id="suUsername" maxlength="30" autocomplete="username" autocapitalize="none" placeholder="e.g. Mithila Dhanarathna → MithilaD" oninput="this.dataset.edited = this.value ? '1' : ''" required />
+          <div style="font-size:11.5px;color:#64748b;margin-top:3px;">First name + first letter of last name. If that is taken, one more letter is added (MithilaD → MithilaDh → MithilaDha).</div></div>
         <div><label for="suPlant">Plant</label>
           <select id="suPlant" required>
             <option value="">— Choose —</option>
@@ -2745,7 +2778,7 @@ initPortal();
       </div>
     </form>
     <div id="signupDone" style="display:none;">
-      <div class="su-ok">✅ Sign-up sent for <strong id="signupDoneUser"></strong>.<br />Please wait for the admin to approve it. Then log in with your username and password.</div>
+      <div class="su-ok">✅ Sign-up sent.<br />Your username: <strong id="signupDoneUser" style="font-size:17px;"></strong><br />Please remember it. Wait for the admin to approve, then log in with this username and your password.</div>
       <div class="login-modal-actions" style="margin-top:12px;"><button type="button" class="btn btn-primary" style="width:100%;" onclick="closeSignup()">OK</button></div>
     </div>
   </div>

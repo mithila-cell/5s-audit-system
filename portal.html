@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="5S Audit" />
 <title>5S Auditor Portal — Plant & Position Auto-Audit</title>
+<link rel="manifest" href="manifest.json" />
 <style>
   :root {
     --bg: #eef4fa;
@@ -778,6 +779,40 @@
   #uploadPhotosBtn { display: none; margin-top: 8px; width: 100%; justify-content: center; }
   #outboxBar { position: sticky; top: 0; z-index: 60; background: #fef3c7; color: #78350f; border-bottom: 2px solid #f59e0b; padding: 8px 14px; font-size: 13px; font-weight: 800; display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
   #outboxBar button { background: #0f3d6e; color: #fff; border: 0; border-radius: 8px; padding: 6px 12px; font-weight: 800; font-size: 13px; }
+
+  /* mail icon, notifications, sign-up */
+  .icon-btn { position: relative; background: rgba(255,255,255,0.14); border: 1px solid rgba(186,230,253,0.45); color: #fff; border-radius: 10px; min-width: 42px; min-height: 42px; font-size: 20px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0 10px; }
+  .mail-badge, .count-badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #ef4444; color: #fff; font-size: 11px; font-weight: 900; display: none; align-items: center; justify-content: center; border: 2px solid #0c2c4e; }
+  .mail-badge.show, .count-badge.show { display: inline-flex; }
+  #manageUsersBtn { position: relative; }
+  #notifyBar { background: #e0f2fe; border-bottom: 1px solid #7dd3fc; color: #0c4a6e; padding: 8px 14px; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  #notifyBar button { background: #0284c7; color: #fff; border: 0; border-radius: 8px; padding: 7px 12px; font-weight: 800; font-size: 13px; cursor: pointer; }
+  #notifyBar .nb-x { background: transparent; color: #0c4a6e; padding: 4px 8px; }
+  .signup-link { margin-top: 12px; text-align: center; font-size: 13px; color: var(--muted); }
+  .signup-link button { background: none; border: 0; color: #0284c7; font-weight: 900; font-size: 14px; cursor: pointer; text-decoration: underline; padding: 4px; }
+  .modal-top { position: fixed; inset: 0; background: rgba(12,44,78,0.78); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 10050; overflow-y: auto; }
+  .modal-top.open { display: flex; }
+  .modal-card { width: 100%; max-width: 460px; max-height: 92vh; overflow-y: auto; background: #fff; border: 1.5px solid #93c5fd; border-radius: 14px; padding: 18px; box-shadow: 0 20px 44px rgba(15,23,42,0.3); }
+  .modal-card.wide { max-width: 640px; }
+  .modal-card select, .modal-card input, .modal-card textarea { width: 100%; border: 1.5px solid var(--line); border-radius: 9px; padding: 9px 10px; font-size: 14px; font-family: inherit; background: #fff; color: var(--ink); }
+  .modal-card textarea { min-height: 110px; resize: vertical; }
+  .su-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .su-grid .full { grid-column: 1 / -1; }
+  .su-grid label { display: block; font-size: 12px; font-weight: 800; color: var(--navy); margin-bottom: 4px; }
+  .su-ok { background: #dcfce7; border: 1px solid #86efac; color: #166534; border-radius: 10px; padding: 12px; font-weight: 700; font-size: 13.5px; }
+  .msg-tabs { display: flex; gap: 6px; margin: 4px 0 12px; flex-wrap: wrap; }
+  .msg-tabs button { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 14px; font-weight: 800; font-size: 13px; cursor: pointer; color: var(--ink); }
+  .msg-tabs button.on { background: #0f3d6e; border-color: #0f3d6e; color: #fff; }
+  .msg-item { border: 1px solid #e2e8f0; border-left: 4px solid #cbd5e1; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; background: #fff; }
+  .msg-item.unread { border-left-color: #ef4444; background: #fff7f7; }
+  .msg-item.reminder { border-left-color: #f59e0b; }
+  .msg-item.unread.reminder { background: #fffbeb; }
+  .msg-head { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); margin-bottom: 3px; }
+  .msg-title { font-weight: 900; font-size: 14px; color: var(--navy); margin-bottom: 3px; }
+  .msg-body { font-size: 13.5px; white-space: pre-wrap; word-break: break-word; }
+  .msg-empty { text-align: center; color: var(--muted); padding: 22px 8px; font-size: 13px; }
+  .status-pending { background: #fef3c7; color: #92400e; }
+  .btn-approve { background: #16a34a; color: #fff; border: 0; border-radius: 8px; padding: 6px 10px; min-height: 32px; font-size: 11.5px; font-weight: 800; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -789,13 +824,15 @@
   </div>
 
   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-    <button type="button" class="btn btn-light" id="manageUsersBtn" onclick="openUserMgmtModal()" style="display:none;">Manage Users</button>
+    <button type="button" class="icon-btn" id="mailBtn" onclick="openMessages()" style="display:none;" aria-label="Messages" title="Messages">✉️<span class="mail-badge" id="mailBadge"></span></button>
+    <button type="button" class="btn btn-light" id="manageUsersBtn" onclick="openUserMgmtModal()" style="display:none;">Manage Users<span class="count-badge" id="pendingBadge" title="Sign-ups waiting for approval"></span></button>
     <span class="session-badge" id="sessionUserBadge" style="display:none;"></span>
     <button type="button" class="btn btn-light" id="logoutBtn" onclick="logoutPortalSession()" style="display:none;">Logout</button>
   </div>
 </header>
 
 <div id="outboxBar" style="display:none;"><span id="outboxText"></span> <button type="button" onclick="flushOutbox(true)">Send now</button></div>
+<div id="notifyBar" style="display:none;"><span id="notifyText"></span> <button type="button" id="notifyOnBtn" onclick="enableNotifications()">🔔 Turn on</button> <button type="button" class="nb-x" onclick="dismissNotifyBar()" aria-label="Hide">✕</button></div>
 
 <main class="container">
   <section class="panel">
@@ -1285,7 +1322,7 @@ async function ensureServerReady() {
   } catch (e) {
     return "Cannot reach the Google script. Check the internet connection. (If the internet is fine: in Apps Script > Deploy > Manage deployments, \"Who has access\" must be \"Anyone\".)";
   }
-  if (txt.indexOf("users-v3") !== -1) { serverReady = true; return ""; }
+  if (txt.indexOf("msg-v1") !== -1) { serverReady = true; return ""; }
   if (/<html|<!doctype/i.test(txt)) {
     return "The Google script gave an error page. In Apps Script: Deploy > Manage deployments > pencil icon > Version: New version > Deploy, then click Allow.";
   }
@@ -1310,7 +1347,8 @@ function getCurrentSession() {
       role: "USER",
       plantScope: sess.plantScope || "FAC-1",
       position: sess.position || "HRM",
-      mustChangePassword: Boolean(sess.mustChangePassword)
+      mustChangePassword: Boolean(sess.mustChangePassword),
+      utoken: sess.utoken || ""
     };
   } catch (e) {
     return null;
@@ -1383,7 +1421,7 @@ async function handleForcePasswordChange(e) {
   }
 
   currentLoginPassword = nVal;
-  setCurrentSession({ username: sess.username, role: "USER", plantScope: sess.plantScope, position: sess.position, mustChangePassword: false });
+  setCurrentSession({ username: sess.username, role: "USER", plantScope: sess.plantScope, position: sess.position, mustChangePassword: false, utoken: sess.utoken });
   if (errEl) errEl.classList.remove("show");
   closeForcePasswordModal();
   applySessionAccessRules();
@@ -1418,8 +1456,12 @@ function applySessionAccessRules() {
 
   if (logoutBtn) logoutBtn.style.display = isLoggedIn ? "inline-flex" : "none";
   if (usersBtn) usersBtn.style.display = isAdmin ? "inline-flex" : "none";
+  const mailBtn = document.getElementById("mailBtn");
+  if (mailBtn) mailBtn.style.display = (isLoggedIn && !mustChangePwd) ? "inline-flex" : "none";
+  onSessionChangedForMessages(isLoggedIn && !mustChangePwd ? sess : null);
 
   if (!isLoggedIn) {
+    updateSignupLink();
     closeForcePasswordModal();
     const uInp = document.getElementById("portalLoginUsername");
     const pInp = document.getElementById("portalLoginPassword");
@@ -1487,6 +1529,8 @@ async function handlePortalLogin(e) {
     if (!r || !r.ok) {
       if (r && r.error === "ADMIN_NOT_SET") {
         showErr("Admin password is not set yet. Open your Google Sheet > tab \"Portal_Settings\" > type your admin password in cell B1, then log in again.");
+      } else if (r && r.error === "PENDING") {
+        showErr("Your sign-up is waiting for admin approval. You can log in after the admin approves it.");
       } else {
         showErr((r && r.error) || "Invalid username, password, or disabled account.");
       }
@@ -1505,7 +1549,7 @@ async function handlePortalLogin(e) {
     const u = r.user;
     const mustChange = Boolean(u.mustChangePassword) || COMMON_PASSWORDS.includes(pVal.trim().toLowerCase());
     currentLoginPassword = pVal;
-    setCurrentSession({ username: u.username, role: "USER", plantScope: u.plantScope || "FAC-1", position: u.position || "HRM", mustChangePassword: mustChange });
+    setCurrentSession({ username: u.username, role: "USER", plantScope: u.plantScope || "FAC-1", position: u.position || "HRM", mustChangePassword: mustChange, utoken: r.utoken || "" });
 
     if (u.plantScope === "FAC-1" || u.plantScope === "FAC-2") {
       const plantEl = document.getElementById("aPlant");
@@ -1529,6 +1573,7 @@ function logoutPortalSession() {
   closeForcePasswordModal();
   closeUserMgmtModal();
   closeUnlockLoginModal();
+  closeMessages();
   applySessionAccessRules();
   showToast("Logged out");
 }
@@ -1575,7 +1620,8 @@ async function refreshUsersFromServer() {
   try {
     const r = await authCall({ action: "users_list", token: getAdminToken() });
     if (!r || !r.ok) { handleAdminAuthError(r); return; }
-    adminUsersCache = r.users || [];
+    adminUsersCache = (r.users || []).slice().sort((a, b) => Number(Boolean(b.pending)) - Number(Boolean(a.pending)));
+    updatePendingBadge();
     renderUserAccountsTable();
   } catch (err) {
     if (tbody) tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#b91c1c;padding:14px;">Cannot reach the server. Check the internet connection.</td></tr>`;
@@ -1660,9 +1706,25 @@ function renderUserAccountsTable() {
     const isActive = u.active !== false;
     const pwdStatus = u.mustChangePassword ? "Temp (Change on 1st Login)" : "Set (Hashed)";
     const q = String(u.username).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    const nameLine = u.fullName ? `<div style="font-size:11.5px;color:#64748b;">${escapeHtml(u.fullName)}</div>` : "";
+    if (u.pending) {
+      return `
+      <tr style="background:#fffbeb;">
+        <td><strong>${escapeHtml(u.username)}</strong>${nameLine}</td>
+        <td><span class="status-pill status-active">Set by user</span></td>
+        <td>${escapeHtml(formatPlantScopeLabel(u.plantScope))}</td>
+        <td><strong>${escapeHtml(u.position)}</strong></td>
+        <td><span class="status-pill status-pending">⏳ Waiting approval</span></td>
+        <td style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn-approve" onclick="approveUser('${escapeHtml(q)}')">✓ Approve</button>
+          <button type="button" class="btn btn-light" style="min-height:30px;padding:4px 8px;font-size:11.5px;" onclick="editUserAccount('${escapeHtml(q)}')">Edit</button>
+          <button type="button" class="btn-danger" onclick="rejectUser('${escapeHtml(q)}')">✕ Reject</button>
+        </td>
+      </tr>`;
+    }
     return `
       <tr>
-        <td><strong>${escapeHtml(u.username)}</strong></td>
+        <td><strong>${escapeHtml(u.username)}</strong>${nameLine}</td>
         <td><span class="status-pill ${u.mustChangePassword ? "status-disabled" : "status-active"}">${escapeHtml(pwdStatus)}</span></td>
         <td>${escapeHtml(formatPlantScopeLabel(u.plantScope))}</td>
         <td><strong>${escapeHtml(u.position)}</strong></td>
@@ -2264,6 +2326,337 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
+/* ===================== SIGN UP (only 21 Dec 2026 - 31 Dec 2026, Cairo time) ===================== */
+document.addEventListener("DOMContentLoaded", () => { if (!getCurrentSession()) updateSignupLink(); });
+const SIGNUP_FROM_KEY = 20261221;
+const SIGNUP_TO_KEY = 20261231;
+
+function cairoDateKey() {
+  try {
+    const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+    const g = t => p.find(x => x.type === t).value;
+    return Number(g("year") + g("month") + g("day"));
+  } catch (e) {
+    const d = new Date();
+    return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  }
+}
+function isSignupOpen() { const k = cairoDateKey(); return k >= SIGNUP_FROM_KEY && k <= SIGNUP_TO_KEY; }
+function updateSignupLink() {
+  const box = document.getElementById("signupLinkBox");
+  if (box) box.style.display = isSignupOpen() ? "block" : "none";
+}
+function openSignup() {
+  if (!isSignupOpen()) { showToast("Sign up is closed. Ask the admin to create your account."); updateSignupLink(); return; }
+  document.getElementById("signupForm").reset();
+  document.getElementById("signupForm").style.display = "";
+  document.getElementById("signupDone").style.display = "none";
+  document.getElementById("signupError").classList.remove("show");
+  document.getElementById("signupModal").classList.add("open");
+  setTimeout(() => document.getElementById("suFullName").focus(), 40);
+}
+function closeSignup() { document.getElementById("signupModal").classList.remove("open"); }
+async function submitSignup(e) {
+  e.preventDefault();
+  const errEl = document.getElementById("signupError");
+  const showErr = msg => { errEl.textContent = msg; errEl.classList.add("show"); };
+  errEl.classList.remove("show");
+  const fullName = document.getElementById("suFullName").value.trim();
+  const username = document.getElementById("suUsername").value.trim();
+  const password = document.getElementById("suPassword").value;
+  const confirmPw = document.getElementById("suPassword2").value;
+  const plantScope = document.getElementById("suPlant").value;
+  const position = document.getElementById("suPosition").value;
+  if (!fullName) return showErr("Enter your full name.");
+  if (!/^[A-Za-z0-9._-]{3,30}$/.test(username)) return showErr("Username: 3-30 letters or numbers, no spaces (you can use . _ -).");
+  if (!plantScope) return showErr("Choose your plant.");
+  if (!position) return showErr("Choose your position.");
+  if (password.length < 4) return showErr("Password must be at least 4 characters.");
+  if (COMMON_PASSWORDS.includes(password.trim().toLowerCase())) return showErr("Please choose a less common password.");
+  if (password !== confirmPw) return showErr("The two passwords do not match.");
+  const btn = document.getElementById("signupSubmitBtn");
+  btn.disabled = true; btn.textContent = "Sending...";
+  try {
+    const notReady = await ensureServerReady();
+    if (notReady) return showErr(notReady);
+    const r = await authCall({ action: "signup", fullName, username, password, plantScope, position });
+    if (!r || !r.ok) return showErr((r && r.error) || "Could not send the sign-up.");
+    document.getElementById("signupForm").style.display = "none";
+    document.getElementById("signupDoneUser").textContent = username;
+    document.getElementById("signupDone").style.display = "block";
+  } catch (err) {
+    showErr("Cannot reach the server. Check the internet connection and try again.");
+  } finally {
+    btn.disabled = false; btn.textContent = "Send sign-up request";
+  }
+}
+
+/* ---- admin: approve / reject sign-ups ---- */
+function updatePendingBadge() {
+  const b = document.getElementById("pendingBadge");
+  if (!b) return;
+  const n = adminUsersCache.filter(u => u.pending).length;
+  b.textContent = n;
+  b.classList.toggle("show", n > 0);
+}
+async function approveUser(username) {
+  try {
+    const r = await authCall({ action: "user_approve", token: getAdminToken(), username });
+    if (!r || !r.ok) { handleAdminAuthError(r); return; }
+    await refreshUsersFromServer();
+    showToast(`${username} approved — can log in now`);
+  } catch (err) { showToast("Cannot reach the server"); }
+}
+async function rejectUser(username) {
+  if (!confirm(`Reject the sign-up of "${username}"? The request will be deleted.`)) return;
+  try {
+    const r = await authCall({ action: "user_delete", token: getAdminToken(), username });
+    if (!r || !r.ok) { handleAdminAuthError(r); return; }
+    await refreshUsersFromServer();
+    showToast(`Sign-up of ${username} rejected`);
+  } catch (err) { showToast("Cannot reach the server"); }
+}
+
+/* ===================== MESSAGES (mail icon) ===================== */
+let msgPollTimer = null;
+let msgCache = { messages: [], sent: [], unread: 0, lastRead: 0 };
+let msgTab = "inbox";
+
+function msgAuth() {
+  const sess = getCurrentSession();
+  if (!sess) return null;
+  if (sess.role === "ADMIN") return { token: getAdminToken() };
+  if (!sess.utoken) return null;
+  return { utoken: sess.utoken };
+}
+async function msgCall(payload) {
+  const auth = msgAuth();
+  if (!auth) return { ok: false, error: "auth" };
+  return authCall(Object.assign({}, payload, auth));
+}
+function setMailBadge(n) {
+  const b = document.getElementById("mailBadge");
+  if (!b) return;
+  b.textContent = n > 99 ? "99+" : String(n);
+  b.classList.toggle("show", n > 0);
+  try { if (navigator.setAppBadge) { n > 0 ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } } catch (e) {}
+}
+async function refreshUnread() {
+  if (document.hidden) return;
+  try {
+    const r = await msgCall({ action: "msg_unread" });
+    if (r && r.ok) setMailBadge(r.unread || 0);
+    else if (r && r.error === "auth") handleMsgAuthError();
+  } catch (e) {}
+}
+function handleMsgAuthError() {
+  const sess = getCurrentSession();
+  if (!sess) return;
+  if (sess.role === "ADMIN") { showToast("Admin session expired — please log in again"); logoutPortalSession(); return; }
+  showToast("Please log in again to see messages");
+  logoutPortalSession();
+}
+function onSessionChangedForMessages(sess) {
+  clearInterval(msgPollTimer);
+  msgPollTimer = null;
+  if (!sess) { setMailBadge(0); hideNotifyBar(); return; }
+  if (sess.role === "USER" && !sess.utoken) { setMailBadge(0); return; }   // old login without token
+  refreshUnread();
+  msgPollTimer = setInterval(refreshUnread, 120000);
+  if (sess.role === "ADMIN") refreshAdminPendingCount();
+  setupNotifications(sess);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && msgPollTimer) refreshUnread(); });
+
+async function refreshAdminPendingCount() {
+  try {
+    const r = await authCall({ action: "users_list", token: getAdminToken() });
+    if (r && r.ok) { adminUsersCache = (r.users || []).slice().sort((a, b) => Number(Boolean(b.pending)) - Number(Boolean(a.pending))); updatePendingBadge(); }
+  } catch (e) {}
+}
+
+function openMessages() {
+  const sess = getCurrentSession();
+  if (!sess) return;
+  if (sess.role === "USER" && !sess.utoken) { showToast("Please log out and log in again to use messages"); return; }
+  const isAdmin = sess.role === "ADMIN";
+  document.getElementById("msgTabs").style.display = isAdmin ? "flex" : "none";
+  msgTab = "inbox";
+  document.getElementById("msgModal").classList.add("open");
+  renderMsgTab();
+  loadMessages();
+}
+function closeMessages() { const m = document.getElementById("msgModal"); if (m) m.classList.remove("open"); }
+
+async function loadMessages() {
+  const list = document.getElementById("msgList");
+  if (msgTab !== "send") list.innerHTML = `<div class="msg-empty">Loading messages...</div>`;
+  try {
+    const r = await msgCall({ action: "msg_list" });
+    if (!r || !r.ok) { if (r && r.error === "auth") { closeMessages(); handleMsgAuthError(); } else list.innerHTML = `<div class="msg-empty">Could not load messages.</div>`; return; }
+    msgCache = { messages: r.messages || [], sent: r.sent || [], unread: r.unread || 0, lastRead: r.lastRead || 0 };
+    renderMsgTab();
+    if (msgCache.messages.length && msgCache.unread > 0) {
+      const newest = msgCache.messages[0].t;
+      msgCall({ action: "msg_read", upTo: newest }).then(() => setMailBadge(0)).catch(() => {});
+    } else setMailBadge(0);
+  } catch (e) {
+    list.innerHTML = `<div class="msg-empty">Cannot reach the server. Check the internet connection.</div>`;
+  }
+}
+
+function fmtMsgTime(t) {
+  if (!t) return "";
+  const d = new Date(t);
+  return d.toLocaleDateString([], { day: "2-digit", month: "short" }) + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+function describeTo(to) {
+  if (to === "ALL") return "All users";
+  if (to === "PLANT:FAC-1") return "Plant 1";
+  if (to === "PLANT:FAC-2") return "Plant 2";
+  if (to.indexOf("POS:") === 0) return "Position " + to.slice(4);
+  if (to.indexOf("USER:") === 0) return to.slice(5);
+  return to;
+}
+function setMsgTab(t) { msgTab = t; renderMsgTab(); }
+function renderMsgTab() {
+  document.querySelectorAll("#msgTabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === msgTab));
+  const list = document.getElementById("msgList");
+  const form = document.getElementById("msgSendForm");
+  form.style.display = msgTab === "send" ? "block" : "none";
+  list.style.display = msgTab === "send" ? "none" : "block";
+  if (msgTab === "send") { fillRecipientSelect(); return; }
+  if (msgTab === "sent") {
+    list.innerHTML = msgCache.sent.length ? msgCache.sent.map(m => `
+      <div class="msg-item">
+        <div class="msg-head"><span>To: <strong>${escapeHtml(describeTo(m.to))}</strong></span><span>${escapeHtml(fmtMsgTime(m.t))}</span></div>
+        <div class="msg-title">${escapeHtml(m.title)}</div>
+        <div class="msg-body">${escapeHtml(m.body)}</div>
+      </div>`).join("") : `<div class="msg-empty">No messages sent yet.</div>`;
+    return;
+  }
+  list.innerHTML = msgCache.messages.length ? msgCache.messages.map(m => `
+    <div class="msg-item ${m.t > msgCache.lastRead ? "unread" : ""} ${m.type === "REMINDER" ? "reminder" : ""}">
+      <div class="msg-head"><span>${m.type === "REMINDER" ? "⏰ " : "✉️ "}From: <strong>${escapeHtml(m.from)}</strong></span><span>${escapeHtml(fmtMsgTime(m.t))}</span></div>
+      <div class="msg-title">${escapeHtml(m.title)}</div>
+      <div class="msg-body">${escapeHtml(m.body)}</div>
+    </div>`).join("") : `<div class="msg-empty">No messages yet.</div>`;
+}
+
+async function fillRecipientSelect() {
+  const sel = document.getElementById("msgTo");
+  if (sel.dataset.filled === "1") return;
+  const keep = sel.value;
+  const positions = ["HRM", "HSE", "SECURITY HEAD", "FM", "IEM", "QGM", "QAM", "MM"];
+  let html = `<option value="">— Choose who gets it —</option>
+    <option value="ALL">All users</option>
+    <option value="PLANT:FAC-1">All Plant 1 users</option>
+    <option value="PLANT:FAC-2">All Plant 2 users</option>
+    <optgroup label="Position">${positions.map(p => `<option value="POS:${p}">${p}</option>`).join("")}</optgroup>`;
+  if (!adminUsersCache.length) await refreshAdminPendingCount();
+  const active = adminUsersCache.filter(u => u.active && !u.pending);
+  if (active.length) html += `<optgroup label="One user">${active.map(u => `<option value="USER:${escapeHtml(u.username)}">${escapeHtml(u.username)}${u.fullName ? " — " + escapeHtml(u.fullName) : ""} (${escapeHtml(u.position)})</option>`).join("")}</optgroup>`;
+  sel.innerHTML = html;
+  sel.value = keep;
+  sel.dataset.filled = "1";
+}
+
+async function sendAdminMessage(e) {
+  e.preventDefault();
+  const to = document.getElementById("msgTo").value;
+  const title = document.getElementById("msgTitle").value.trim();
+  const body = document.getElementById("msgBody").value.trim();
+  if (!to) { showToast("Choose who gets the message"); return; }
+  if (!body) { showToast("Write a message first"); return; }
+  const btn = document.getElementById("msgSendBtn");
+  btn.disabled = true; btn.textContent = "Sending...";
+  try {
+    const r = await msgCall({ action: "msg_send", to, title, body });
+    if (!r || !r.ok) { if (r && r.error === "auth") { closeMessages(); handleMsgAuthError(); } else showToast((r && r.error) || "Could not send"); return; }
+    document.getElementById("msgSendForm").reset();
+    document.getElementById("msgTo").dataset.filled = "";
+    showToast(`Sent to ${r.users} user(s) • ${r.phones} phone notification(s)`);
+    msgTab = "sent";
+    loadMessages();
+  } catch (err) { showToast("Cannot reach the server"); }
+  finally { btn.disabled = false; btn.textContent = "Send message"; }
+}
+
+/* ===================== PHONE NOTIFICATIONS (Web Push) ===================== */
+const NOTIFY_DISMISS_KEY = "FIVE_S_NOTIFY_DISMISSED";
+function pushSupported() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && window.isSecureContext; }
+function isIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+function isStandalone() { return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
+function isInAppBrowser() { return /FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)|Messenger/i.test(navigator.userAgent); }
+
+function showNotifyBar(text, withButton) {
+  const bar = document.getElementById("notifyBar");
+  if (!bar) return;
+  document.getElementById("notifyText").textContent = text;
+  document.getElementById("notifyOnBtn").style.display = withButton ? "" : "none";
+  bar.style.display = "flex";
+}
+function hideNotifyBar() { const bar = document.getElementById("notifyBar"); if (bar) bar.style.display = "none"; }
+function dismissNotifyBar() { try { localStorage.setItem(NOTIFY_DISMISS_KEY, String(Date.now())); } catch (e) {} hideNotifyBar(); }
+function notifyDismissedRecently() { try { return Date.now() - Number(localStorage.getItem(NOTIFY_DISMISS_KEY) || 0) < 3 * 86400000; } catch (e) { return false; } }
+
+async function setupNotifications(sess) {
+  hideNotifyBar();
+  if (isInAppBrowser()) return;
+  if (!pushSupported()) {
+    if (isIOS() && !isStandalone() && !notifyDismissedRecently()) {
+      showNotifyBar("📱 iPhone: to get audit reminders, tap Share ⬆ → \"Add to Home Screen\", then open the portal from that icon.", false);
+    }
+    return;
+  }
+  if (Notification.permission === "granted") { registerPush(false); return; }
+  if (Notification.permission === "default" && !notifyDismissedRecently()) {
+    showNotifyBar(sess.role === "ADMIN"
+      ? "🔔 Turn on notifications to know when someone signs up or misses an audit."
+      : "🔔 Turn on notifications to get a reminder when your daily 5S audit is not done.", true);
+  }
+}
+
+async function enableNotifications() {
+  if (!pushSupported()) { showToast("This browser does not support notifications"); return; }
+  let perm;
+  try { perm = await Notification.requestPermission(); } catch (e) { perm = Notification.permission; }
+  if (perm !== "granted") {
+    hideNotifyBar();
+    showToast(perm === "denied" ? "Notifications blocked. Allow them in the browser settings to get reminders." : "Notifications not turned on");
+    return;
+  }
+  hideNotifyBar();
+  registerPush(true);
+}
+
+function urlB64ToUint8Array(b64) {
+  const pad = "=".repeat((4 - (b64.length % 4)) % 4);
+  const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(raw, c => c.charCodeAt(0));
+}
+
+async function registerPush(showResult) {
+  try {
+    const reg = await navigator.serviceWorker.register("sw.js");
+    await navigator.serviceWorker.ready;
+    const kr = await msgCall({ action: "push_key" });
+    if (!kr || !kr.ok || !kr.key) { if (showResult) showToast("Could not turn on notifications (server)"); return; }
+    let sub = await reg.pushManager.getSubscription();
+    const keyBytes = urlB64ToUint8Array(kr.key);
+    if (sub && sub.options && sub.options.applicationServerKey) {
+      const cur = new Uint8Array(sub.options.applicationServerKey);
+      if (cur.length !== keyBytes.length || cur.some((v, i) => v !== keyBytes[i])) { await sub.unsubscribe(); sub = null; }
+    }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes });
+    const device = (isIOS() ? "iPhone" : /Android/i.test(navigator.userAgent) ? "Android" : "Computer") + " • " + new Date().toISOString().slice(0, 10);
+    const r = await msgCall({ action: "push_subscribe", endpoint: sub.endpoint, device });
+    if (showResult) showToast(r && r.ok ? "🔔 Notifications are ON for this phone" : "Could not turn on notifications");
+  } catch (e) {
+    if (showResult) showToast("Could not turn on notifications on this browser");
+  }
+}
+
 initPortal();
 </script>
 
@@ -2284,6 +2677,79 @@ initPortal();
       <div class="login-modal-actions">
         <button type="submit" class="btn btn-primary" style="width:100%;">Login</button>
       </div>
+    </form>
+    <div class="signup-link" id="signupLinkBox" style="display:none;">
+      New auditor? <button type="button" onclick="openSignup()">Sign up</button>
+      <div style="font-size:11.5px;">Sign up is open until 31 Dec. The admin must approve your account.</div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-top" id="signupModal" role="dialog" aria-modal="true" aria-labelledby="signupTitle">
+  <div class="modal-card">
+    <h3 class="login-modal-title" id="signupTitle">Auditor Sign Up</h3>
+    <p class="login-modal-sub">Fill in your details. You can log in after the admin approves your account.</p>
+    <form id="signupForm" onsubmit="submitSignup(event)">
+      <div class="su-grid">
+        <div class="full"><label for="suFullName">Full name</label><input type="text" id="suFullName" maxlength="60" autocomplete="name" required /></div>
+        <div class="full"><label for="suUsername">Username (for login)</label><input type="text" id="suUsername" maxlength="30" autocomplete="username" autocapitalize="none" placeholder="e.g. ahmed_qgm" required /></div>
+        <div><label for="suPlant">Plant</label>
+          <select id="suPlant" required>
+            <option value="">— Choose —</option>
+            <option value="FAC-1">Plant 1</option>
+            <option value="FAC-2">Plant 2</option>
+            <option value="BOTH">Both plants</option>
+          </select></div>
+        <div><label for="suPosition">Position</label>
+          <select id="suPosition" required>
+            <option value="">— Choose —</option>
+            <option value="HRM">HRM</option>
+            <option value="HSE">HSE</option>
+            <option value="SECURITY HEAD">SECURITY HEAD</option>
+            <option value="FM">FM</option>
+            <option value="IEM">IEM</option>
+            <option value="QGM">QGM</option>
+            <option value="QAM">QAM</option>
+            <option value="MM">MM</option>
+          </select></div>
+        <div><label for="suPassword">Password</label><input type="password" id="suPassword" autocomplete="new-password" required /></div>
+        <div><label for="suPassword2">Confirm password</label><input type="password" id="suPassword2" autocomplete="new-password" required /></div>
+      </div>
+      <div class="login-error" id="signupError" style="margin-top:10px;"></div>
+      <div class="login-modal-actions" style="margin-top:12px;">
+        <button type="button" class="btn btn-light" onclick="closeSignup()">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="signupSubmitBtn">Send sign-up request</button>
+      </div>
+    </form>
+    <div id="signupDone" style="display:none;">
+      <div class="su-ok">✅ Sign-up sent for <strong id="signupDoneUser"></strong>.<br />Please wait for the admin to approve it. Then log in with your username and password.</div>
+      <div class="login-modal-actions" style="margin-top:12px;"><button type="button" class="btn btn-primary" style="width:100%;" onclick="closeSignup()">OK</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-top" id="msgModal" role="dialog" aria-modal="true" aria-labelledby="msgModalTitle" style="z-index:130;">
+  <div class="modal-card wide">
+    <div class="user-mgmt-head" style="margin-bottom:4px;">
+      <h3 class="panel-title" id="msgModalTitle" style="margin:0;">✉️ Messages</h3>
+      <button type="button" class="btn btn-light" onclick="closeMessages()">Close</button>
+    </div>
+    <div class="msg-tabs" id="msgTabs" style="display:none;">
+      <button type="button" data-tab="inbox" onclick="setMsgTab('inbox')">Inbox</button>
+      <button type="button" data-tab="send" onclick="setMsgTab('send')">✏️ New message</button>
+      <button type="button" data-tab="sent" onclick="setMsgTab('sent')">Sent</button>
+    </div>
+    <div id="msgList"></div>
+    <form id="msgSendForm" onsubmit="sendAdminMessage(event)" style="display:none;">
+      <div class="su-grid">
+        <div class="full"><label for="msgTo">To</label><select id="msgTo" required></select></div>
+        <div class="full"><label for="msgTitle">Title</label><input type="text" id="msgTitle" maxlength="120" placeholder="e.g. 5S audit reminder" /></div>
+        <div class="full"><label for="msgBody">Message</label><textarea id="msgBody" maxlength="2000" required></textarea></div>
+      </div>
+      <div class="login-modal-actions" style="margin-top:12px;">
+        <button type="submit" class="btn btn-primary" id="msgSendBtn" style="width:100%;">Send message</button>
+      </div>
+      <p style="font-size:11.5px;color:#64748b;margin:8px 0 0;">The message appears under the ✉️ icon, and as a phone notification for users who turned notifications on.</p>
     </form>
   </div>
 </div>

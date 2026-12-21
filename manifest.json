@@ -1,0 +1,9 @@
+{
+  "name": "5S Auditor Portal",
+  "short_name": "5S Audit",
+  "start_url": "portal.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e2ecf7",
+  "theme_color": "#0f3d6e"
+}

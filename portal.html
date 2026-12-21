@@ -2155,8 +2155,11 @@ function renderOutboxBar() {
   const n = outboxLoad().length;
   bar.style.display = n ? "flex" : "none";
   const t = document.getElementById("outboxText");
-  if (t) t.textContent = `⏳ ${n} item${n > 1 ? "s" : ""} waiting to be sent to Google Sheet (will retry automatically)`;
+  const errs = outboxLoad().filter(x => x.lastError);
+  if (t) t.textContent = `⏳ ${n} item${n > 1 ? "s" : ""} waiting to be sent to Google Sheet (will retry automatically)` +
+    (errs.length ? ` — Server error: ${errs[0].lastError}` : "");
 }
+let lastOutboxError = "";
 
 async function flushOutbox(manual) {
   if (outboxFlushing || !GOOGLE_SHEET_WEB_APP_URL) return;
@@ -2164,9 +2167,11 @@ async function flushOutbox(manual) {
   let sent = 0, failed = false;
   try {
     let list = outboxLoad();
-    while (list.length) {
-      const item = list[0];
-      let ok = false;
+    const skip = new Set();
+    while (true) {
+      const item = list.find(x => !skip.has(x.id));
+      if (!item) break;
+      let ok = false, serverError = "";
       try {
         const res = await fetch(GOOGLE_SHEET_WEB_APP_URL, {
           method: "POST",
@@ -2175,9 +2180,27 @@ async function flushOutbox(manual) {
         });
         let j = null;
         try { j = JSON.parse(await res.text()); } catch (e) {}
-        ok = res.ok && (!j || j.ok !== false);
-      } catch (e) { ok = false; }
-      if (!ok) { failed = true; break; }
+        ok = res.ok && j && j.ok === true;
+        if (!ok) serverError = (j && j.error) ? String(j.error) : `Google script answered with an error page (${res.status})`;
+      } catch (e) { ok = false; }   // no internet: keep it and try again later
+      if (!ok && !serverError) { failed = true; break; }
+      if (!ok) {
+        // the server is reachable but refused this item: do NOT let it block the other audits / photos
+        item.tries = (item.tries || 0) + 1;
+        item.lastError = serverError;
+        const cur = outboxLoad();
+        const idx = cur.findIndex(x => x.id === item.id);
+        if (item.tries >= 30) {   // about 30 minutes of retries, then give up on this one item
+          if (idx >= 0) cur.splice(idx, 1);
+          showToast(`${item.payload && item.payload.type === "photo" ? "Photo" : "Audit"} could not be saved: ${serverError}`);
+          try { console.warn("Outbox item dropped:", serverError); } catch (e) {}
+        } else if (idx >= 0) cur[idx] = item;
+        outboxSave(cur);
+        lastOutboxError = serverError;
+        skip.add(item.id);
+        list = outboxLoad();
+        continue;
+      }
       list = outboxLoad().filter(x => x.id !== item.id);
       outboxSave(list);
       sent++;

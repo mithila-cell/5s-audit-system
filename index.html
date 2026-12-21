@@ -1257,7 +1257,6 @@
     <button type="button" class="pg-lb-arrow" id="pgNextPhoto" onclick="stepLightbox(1, event)" aria-label="Next photo">▶</button>
   </div>
   <div class="pg-lightbox-cap" id="pgLightboxCap"></div>
-  <a id="pgLightboxOpen" target="_blank" rel="noopener" onclick="event.stopPropagation()">Open in Google Drive ↗</a>
 </div>
 
 <div class="zm-backdrop" id="zoneModal" onclick="if(event.target===this)closeZoneMonth()">
@@ -2692,7 +2691,6 @@ function showLightboxPhoto() {
   else if (photoDriveBlocked) { img.removeAttribute("src"); photoImgFallback(img); }
   else img.src = photoThumbUrl(r.fileId, 1600);
   document.getElementById("pgLightboxCap").textContent = `${r.zone} • ${c.day} • 👤 ${c.who}   (${pgLb.idx + 1} / ${pgLb.list.length})`;
-  document.getElementById("pgLightboxOpen").href = `https://drive.google.com/file/d/${encodeURIComponent(r.fileId)}/view`;
   document.getElementById("pgPrevPhoto").style.visibility = pgLb.list.length > 1 ? "visible" : "hidden";
   document.getElementById("pgNextPhoto").style.visibility = pgLb.list.length > 1 ? "visible" : "hidden";
 }

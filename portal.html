@@ -780,6 +780,20 @@
   #outboxBar { position: sticky; top: 0; z-index: 60; background: #fef3c7; color: #78350f; border-bottom: 2px solid #f59e0b; padding: 8px 14px; font-size: 13px; font-weight: 800; display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
   #outboxBar button { background: #0f3d6e; color: #fff; border: 0; border-radius: 8px; padding: 6px 12px; font-weight: 800; font-size: 13px; }
 
+  /* in-page camera */
+  #liveCam { position: fixed; inset: 0; background: #000; z-index: 10100; display: none; flex-direction: column; }
+  #liveCam.open { display: flex; }
+  #liveCamVideo { flex: 1; width: 100%; min-height: 0; object-fit: contain; background: #000; }
+  .lc-top { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; color: #fff; font-weight: 800; font-size: 14px; }
+  .lc-bar { display: flex; justify-content: space-around; align-items: center; padding: 14px 10px calc(14px + env(safe-area-inset-bottom)); }
+  .lc-btn { width: 52px; height: 52px; border-radius: 50%; border: 0; background: rgba(255,255,255,0.18); color: #fff; font-size: 22px; cursor: pointer; }
+  .lc-shutter { width: 76px; height: 76px; border-radius: 50%; border: 5px solid #fff; background: #ef4444; cursor: pointer; }
+  .lc-shutter:active { transform: scale(0.94); }
+  .lc-done { min-width: 64px; height: 44px; border-radius: 22px; border: 0; background: #22c55e; color: #fff; font-weight: 900; font-size: 15px; padding: 0 14px; cursor: pointer; }
+  #liveCamFlash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .15s; }
+  #liveCamMsg { color: #fff; text-align: center; padding: 18px; font-size: 14.5px; line-height: 1.5; display: none; }
+  #liveCamMsg label { display: inline-block; margin-top: 14px; background: #0284c7; color: #fff; border-radius: 10px; padding: 11px 16px; font-weight: 900; cursor: pointer; }
+
   /* mail icon, notifications, sign-up */
   .icon-btn { position: relative; background: rgba(255,255,255,0.14); border: 1px solid rgba(186,230,253,0.45); color: #fff; border-radius: 10px; min-width: 42px; min-height: 42px; font-size: 20px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0 10px; }
   .mail-badge, .count-badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #ef4444; color: #fff; font-size: 11px; font-weight: 900; display: none; align-items: center; justify-content: center; border: 2px solid #0c2c4e; }
@@ -903,7 +917,7 @@
         <input type="file" id="galleryPickInput" class="file-hidden" accept="image/*" multiple onchange="handlePhotoFiles(this.files, this)" />
 
         <div class="cam-actions">
-          <label class="btn btn-cam cam-label" for="cameraCaptureInput" onclick="return guardPhotoPick(event)">📷 Open Camera</label>
+          <label class="btn btn-cam cam-label" for="cameraCaptureInput" onclick="return openLiveCamera(event)">📷 Open Camera</label>
           <label class="btn btn-light cam-label" for="galleryPickInput" onclick="return guardPhotoPick(event)">🖼 Add Images</label>
         </div>
         <div style="font-size:11px;color:#64748b;margin-top:6px;">Max 6 photos. They are uploaded when you submit the audit. If today's audit is already submitted, press "Upload Photos" below.</div>
@@ -1908,6 +1922,12 @@ function applyDailyAuditLockState() {
     document.querySelectorAll("#auditorForm input, #auditorForm select, #auditorForm textarea, #auditorForm button, #resetZeroBtn, #submitAuditBtn").forEach(el => {
       el.disabled = true;
     });
+  } else {
+    // after login: the photo inputs must work again (they were disabled while logged out)
+    ["cameraCaptureInput", "galleryPickInput", "uploadPhotosBtn"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.disabled = false;
+    });
   }
   renderPendingPhotos();
 }
@@ -2349,6 +2369,104 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
+/* ===================== IN-PAGE CAMERA =====================
+ * Opens the camera inside the portal (works even when the phone does not hand over to its camera app).
+ * If the browser cannot do it, the old way (phone camera app) is used. */
+let liveCamStream = null, liveCamFacing = "environment";
+function liveCamSupported() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext); }
+function openLiveCamera(ev) {
+  if (!guardPhotoPick(ev)) return false;
+  if (!liveCamSupported()) return true;           // fall back: the label opens the phone camera app
+  ev.preventDefault();
+  liveCamFacing = "environment";
+  document.getElementById("liveCam").classList.add("open");
+  document.body.style.overflow = "hidden";
+  startLiveCamera();
+  return false;
+}
+function liveCamUpdateCount() {
+  document.getElementById("liveCamCount").textContent = `${pendingPhotos.length} / ${MAX_PHOTOS_PER_AUDIT}`;
+  const zl = document.getElementById("photoZoneLabel");
+  document.getElementById("liveCamTitle").textContent = "📷 " + (zl ? zl.textContent : "Camera");
+}
+function liveCamShowMessage(html) {
+  const m = document.getElementById("liveCamMsg");
+  m.innerHTML = html;
+  m.style.display = html ? "block" : "none";
+  document.getElementById("liveCamVideo").style.display = html ? "none" : "block";
+  document.getElementById("liveCamShutter").style.visibility = html ? "hidden" : "visible";
+  document.getElementById("liveCamSwitch").style.visibility = html ? "hidden" : "visible";
+}
+function stopLiveStream() {
+  if (liveCamStream) { liveCamStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }); liveCamStream = null; }
+}
+async function startLiveCamera() {
+  stopLiveStream();
+  liveCamUpdateCount();
+  liveCamShowMessage("");
+  const video = document.getElementById("liveCamVideo");
+  const tries = [
+    { video: { facingMode: { ideal: liveCamFacing }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
+    { video: { facingMode: liveCamFacing }, audio: false },
+    { video: true, audio: false }
+  ];
+  let lastErr = null;
+  for (const c of tries) {
+    try { liveCamStream = await navigator.mediaDevices.getUserMedia(c); break; }
+    catch (e) { lastErr = e; if (e && (e.name === "NotAllowedError" || e.name === "SecurityError")) break; }
+  }
+  if (!document.getElementById("liveCam").classList.contains("open")) { stopLiveStream(); return; }
+  if (!liveCamStream) {
+    const name = lastErr && lastErr.name;
+    const fallback = `<br><label for="cameraCaptureInput" onclick="closeLiveCamera()">📷 Use the phone camera app instead</label>`;
+    let txt;
+    if (name === "NotAllowedError" || name === "SecurityError") {
+      txt = isIOS()
+        ? "Camera is blocked for this page.<br>iPhone: Settings → Safari → Camera → <b>Allow</b>, then open the portal again."
+        : "Camera is blocked for this page.<br>Tap the 🔒 / ⚙ icon next to the web address → Permissions → Camera → <b>Allow</b>.<br>If it is still blocked: phone Settings → Apps → Chrome → Permissions → Camera → <b>Allow</b>.";
+    } else if (name === "NotFoundError" || name === "OverconstrainedError") {
+      txt = "No camera was found on this device.";
+    } else if (name === "NotReadableError") {
+      txt = "The camera is being used by another app. Close the other app and try again.";
+    } else {
+      txt = "The camera could not be opened here" + (name ? ` (${escapeHtml(name)})` : "") + ".";
+    }
+    if (isInAppBrowser()) txt += "<br><br><b>Open this page in Chrome (Android) or Safari (iPhone)</b> — the camera does not work inside WhatsApp / Facebook.";
+    liveCamShowMessage(txt + fallback);
+    return;
+  }
+  video.srcObject = liveCamStream;
+  try { await video.play(); } catch (e) {}
+}
+function switchLiveCamera() {
+  liveCamFacing = liveCamFacing === "environment" ? "user" : "environment";
+  startLiveCamera();
+}
+function closeLiveCamera() {
+  stopLiveStream();
+  const v = document.getElementById("liveCamVideo");
+  if (v) v.srcObject = null;
+  document.getElementById("liveCam").classList.remove("open");
+  document.body.style.overflow = "";
+}
+async function takeLivePhoto() {
+  const video = document.getElementById("liveCamVideo");
+  if (!liveCamStream || !video.videoWidth) { showToast("Camera is not ready yet"); return; }
+  if (pendingPhotos.length >= MAX_PHOTOS_PER_AUDIT) { showToast(`Maximum ${MAX_PHOTOS_PER_AUDIT} photos per audit`); return; }
+  const cv = document.createElement("canvas");
+  cv.width = video.videoWidth; cv.height = video.videoHeight;
+  cv.getContext("2d").drawImage(video, 0, 0, cv.width, cv.height);
+  const flash = document.getElementById("liveCamFlash");
+  flash.style.opacity = "0.8"; setTimeout(() => { flash.style.opacity = "0"; }, 120);
+  const blob = await new Promise(res => cv.toBlob(res, "image/jpeg", 0.9));
+  if (!blob) { showToast("Could not take the photo"); return; }
+  const file = new File([blob], `camera_${Date.now()}.jpg`, { type: "image/jpeg" });
+  await handlePhotoFiles([file], null);
+  liveCamUpdateCount();
+  if (pendingPhotos.length >= MAX_PHOTOS_PER_AUDIT) { showToast(`${MAX_PHOTOS_PER_AUDIT} photos taken`); closeLiveCamera(); }
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden && liveCamStream) closeLiveCamera(); });
+
 /* ===================== SIGN UP (only 21 Dec 2026 - 31 Dec 2026, Cairo time) ===================== */
 document.addEventListener("DOMContentLoaded", () => { if (!getCurrentSession()) updateSignupLink(); });
 const SIGNUP_FROM_KEY = 20261221;
@@ -2736,6 +2854,19 @@ initPortal();
       New auditor? <button type="button" onclick="openSignup()">Sign up</button>
       <div style="font-size:11.5px;">Sign up is open until 31 Dec. The admin must approve your account.</div>
     </div>
+  </div>
+</div>
+
+<div id="liveCam" role="dialog" aria-modal="true" aria-label="Camera">
+  <div class="lc-top"><span id="liveCamTitle">📷 Camera</span><span id="liveCamCount"></span></div>
+  <video id="liveCamVideo" playsinline autoplay muted></video>
+  <div id="liveCamMsg"></div>
+  <div id="liveCamFlash"></div>
+  <div class="lc-bar">
+    <button type="button" class="lc-btn" onclick="closeLiveCamera()" aria-label="Close camera">✕</button>
+    <button type="button" class="lc-shutter" id="liveCamShutter" onclick="takeLivePhoto()" aria-label="Take photo"></button>
+    <button type="button" class="lc-btn" id="liveCamSwitch" onclick="switchLiveCamera()" aria-label="Switch camera">🔄</button>
+    <button type="button" class="lc-done" onclick="closeLiveCamera()">Done</button>
   </div>
 </div>
 

@@ -844,33 +844,6 @@
   .pg-lightbox img { max-width: 96vw; max-height: 78vh; border-radius: 8px; background: #111827; }
   .pg-lightbox-cap { color: #fff; font-weight: 800; font-size: 14px; }
   .pg-lightbox a { color: #7dd3fc; font-weight: 800; font-size: 13px; }
-  .pg-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-  .pg-chips { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; justify-content: center; }
-  .pg-chip { border: 2px solid var(--zc); background: #fff; color: #0f172a; border-radius: 999px; padding: 5px 12px; font-weight: 900; font-size: 13px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
-  .pg-chip b { background: var(--zc); color: #fff; border-radius: 999px; padding: 0 7px; font-size: 11px; }
-  .pg-chip.on { background: var(--zc); color: #fff; box-shadow: 0 3px 10px rgba(15,23,42,0.25); }
-  .pg-chip.on b { background: #fff; color: #0f172a; }
-  .pg-chip:disabled { opacity: 0.35; cursor: default; }
-  .pg-arrow { width: 40px; height: 40px; border-radius: 10px; border: 1.5px solid #94a3b8; background: #f8fafc; font-size: 16px; font-weight: 900; cursor: pointer; flex: none; }
-  .pg-arrow:hover:not(:disabled) { background: #e0f2fe; border-color: #0284c7; }
-  .pg-arrow:disabled { opacity: 0.35; cursor: default; }
-  .pg-day { margin: 0 0 14px; padding-left: 4px; }
-  .pg-day-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 13px; margin-bottom: 7px; padding-bottom: 5px; border-bottom: 1px dashed #cbd5e1; }
-  .pg-day-date { font-weight: 900; color: #0f3d6e; }
-  .pg-day-who { font-weight: 800; color: #334155; }
-  .pg-day-n { color: #64748b; font-weight: 700; margin-left: auto; }
-  .pg-thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
-  .pg-thumb { width: 104px; height: 104px; padding: 0; border: 1.5px solid #cbd5e1; border-radius: 10px; overflow: hidden; cursor: zoom-in; background: #e2e8f0; }
-  .pg-thumb:hover { border-color: #0284c7; box-shadow: 0 4px 12px rgba(2,132,199,0.3); }
-  .pg-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; font-size: 0; }
-  img.pg-loading { opacity: 0.4; }
-  img.pg-broken { opacity: 0.25; }
-  .pg-lb-row { display: flex; align-items: center; gap: 10px; max-width: 100%; }
-  .pg-lb-arrow { width: 48px; height: 48px; border-radius: 50%; border: 0; background: rgba(255,255,255,0.18); color: #fff; font-size: 20px; cursor: pointer; flex: none; }
-  .pg-lb-arrow:hover { background: rgba(255,255,255,0.32); }
-  .pg-lb-close { position: absolute; top: 14px; right: 16px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,0.18); color: #fff; font-size: 18px; cursor: pointer; }
-  .pg-lightbox img { max-width: calc(96vw - 120px); }
-  @media (max-width: 600px) { .pg-lb-arrow { width: 38px; height: 38px; } .pg-lightbox img { max-width: calc(96vw - 96px); } .pg-thumb { width: 88px; height: 88px; } }
   /* ================= COLOURFUL 5S THEME + OWNER PHOTOS ================= */
   body { background: linear-gradient(135deg, #e0f2fe 0%, #fce7f3 38%, #ecfccb 72%, #fef9c3 100%); }
   .hero-header::after {
@@ -1250,13 +1223,9 @@
   </div>
 </div>
 <div class="pg-lightbox" id="pgLightbox" onclick="closePhotoLightbox()">
-  <button type="button" class="pg-lb-close" onclick="closePhotoLightbox()" aria-label="Close">✕</button>
-  <div class="pg-lb-row">
-    <button type="button" class="pg-lb-arrow" id="pgPrevPhoto" onclick="stepLightbox(-1, event)" aria-label="Previous photo">◀</button>
-    <img id="pgLightboxImg" alt="Audit photo" onclick="event.stopPropagation()" />
-    <button type="button" class="pg-lb-arrow" id="pgNextPhoto" onclick="stepLightbox(1, event)" aria-label="Next photo">▶</button>
-  </div>
+  <img id="pgLightboxImg" alt="Audit photo" />
   <div class="pg-lightbox-cap" id="pgLightboxCap"></div>
+  <a id="pgLightboxOpen" target="_blank" rel="noopener" onclick="event.stopPropagation()">Open original ↗</a>
 </div>
 
 <div class="zm-backdrop" id="zoneModal" onclick="if(event.target===this)closeZoneMonth()">
@@ -1543,13 +1512,13 @@ function scheduledPosition(zone, dayMs) {
   return list && idx <= 5 ? list[idx] : "";
 }
 
-/* ===================== HISTORICAL AUDITS (typed in from the Excel check-lists, 01-19 Dec 2026) =====================
+/* ===================== HISTORICAL AUDITS (typed in from the Excel check-lists, 01-24 Dec 2026) =====================
    [plant, zone, date, day, earned, max, percentage]
    A zone / plant that is NOT listed for a date = audit was not done that day (counts as 0 percent).
-   These dates are final: any other rows for 01-19 Dec 2026 (e.g. old test rows in the sheet) are ignored. */
-const HISTORICAL_AUDITS = [["PLANT-1","ZONE A","01-12-2026","DAY-4",6,10,60],["PLANT-1","ZONE D & J","01-12-2026","DAY-4",12,20,60],["PLANT-1","ZONE E","01-12-2026","DAY-4",9,15,60],["PLANT-1","ZONE G","01-12-2026","DAY-4",16,20,80],["PLANT-1","ZONE H","01-12-2026","DAY-4",17,25,68],["PLANT-2","ZONE D & J","01-12-2026","DAY-4",16,20,80],["PLANT-2","ZONE E","01-12-2026","DAY-4",11,15,73],["PLANT-2","ZONE G","01-12-2026","DAY-4",16,20,80],["PLANT-2","ZONE H","01-12-2026","DAY-4",17,25,68],["PLANT-1","ZONE C","02-12-2026","DAY-5",14,20,70],["PLANT-1","ZONE D & J","02-12-2026","DAY-5",12,20,60],["PLANT-1","ZONE F","02-12-2026","DAY-5",11,15,73],["PLANT-1","ZONE G","02-12-2026","DAY-5",14,20,70],["PLANT-2","ZONE A","02-12-2026","DAY-5",3,10,30],["PLANT-2","ZONE B","02-12-2026","DAY-5",6,20,30],["PLANT-2","ZONE C","02-12-2026","DAY-5",16,20,80],["PLANT-2","ZONE F","02-12-2026","DAY-5",11,15,73],["PLANT-2","ZONE G","02-12-2026","DAY-5",14,20,70],["PLANT-2","ZONE H","02-12-2026","DAY-5",15,25,60],["PLANT-1","ZONE B","03-12-2026","DAY-6",12,20,60],["PLANT-1","ZONE C","03-12-2026","DAY-6",14,20,70],["PLANT-1","ZONE E","03-12-2026","DAY-6",11,15,73],["PLANT-2","ZONE C","03-12-2026","DAY-6",14,20,70],["PLANT-2","ZONE E","03-12-2026","DAY-6",11,15,73],["PLANT-1","ZONE B","05-12-2026","DAY-1",16,20,80],["PLANT-1","ZONE C","05-12-2026","DAY-1",14,20,70],["PLANT-1","ZONE E","05-12-2026","DAY-1",11,15,73],["PLANT-1","ZONE F","05-12-2026","DAY-1",11,15,73],["PLANT-1","ZONE G","05-12-2026","DAY-1",12,20,60],["PLANT-1","ZONE H","05-12-2026","DAY-1",12,25,48],["PLANT-2","ZONE B","05-12-2026","DAY-1",16,20,80],["PLANT-2","ZONE C","05-12-2026","DAY-1",14,20,70],["PLANT-2","ZONE D & J","05-12-2026","DAY-1",12,20,60],["PLANT-2","ZONE E","05-12-2026","DAY-1",3,15,20],["PLANT-2","ZONE F","05-12-2026","DAY-1",9,15,60],["PLANT-2","ZONE G","05-12-2026","DAY-1",18,20,90],["PLANT-2","ZONE H","05-12-2026","DAY-1",15,25,60],["PLANT-1","ZONE A","06-12-2026","DAY-2",6,10,60],["PLANT-1","ZONE B","06-12-2026","DAY-2",14,20,70],["PLANT-1","ZONE C","06-12-2026","DAY-2",3,20,15],["PLANT-1","ZONE F","06-12-2026","DAY-2",9,15,60],["PLANT-1","ZONE G","06-12-2026","DAY-2",14,20,70],["PLANT-2","ZONE A","06-12-2026","DAY-2",6,10,60],["PLANT-2","ZONE B","06-12-2026","DAY-2",14,20,70],["PLANT-2","ZONE F","06-12-2026","DAY-2",13,15,87],["PLANT-2","ZONE G","06-12-2026","DAY-2",16,20,80],["PLANT-1","ZONE B","07-12-2026","DAY-3",6,20,30],["PLANT-1","ZONE C","07-12-2026","DAY-3",9,20,45],["PLANT-1","ZONE E","07-12-2026","DAY-3",9,15,60],["PLANT-1","ZONE F","07-12-2026","DAY-3",11,15,73],["PLANT-1","ZONE H","07-12-2026","DAY-3",21,25,84],["PLANT-2","ZONE B","07-12-2026","DAY-3",12,20,60],["PLANT-2","ZONE C","07-12-2026","DAY-3",9,20,45],["PLANT-2","ZONE D & J","07-12-2026","DAY-3",12,20,60],["PLANT-2","ZONE E","07-12-2026","DAY-3",13,15,87],["PLANT-2","ZONE H","07-12-2026","DAY-3",21,25,84],["PLANT-1","ZONE A","08-12-2026","DAY-4",6,10,60],["PLANT-1","ZONE D & J","08-12-2026","DAY-4",12,20,60],["PLANT-1","ZONE E","08-12-2026","DAY-4",11,15,73],["PLANT-1","ZONE G","08-12-2026","DAY-4",14,20,70],["PLANT-1","ZONE H","08-12-2026","DAY-4",17,25,68],["PLANT-2","ZONE D & J","08-12-2026","DAY-4",14,20,70],["PLANT-2","ZONE E","08-12-2026","DAY-4",9,15,60],["PLANT-2","ZONE G","08-12-2026","DAY-4",16,20,80],["PLANT-2","ZONE H","08-12-2026","DAY-4",17,25,68],["PLANT-1","ZONE C","09-12-2026","DAY-5",12,20,60],["PLANT-1","ZONE D & J","09-12-2026","DAY-5",14,20,70],["PLANT-1","ZONE F","09-12-2026","DAY-5",11,15,73],["PLANT-1","ZONE G","09-12-2026","DAY-5",20,20,100],["PLANT-2","ZONE C","09-12-2026","DAY-5",14,20,70],["PLANT-2","ZONE D & J","09-12-2026","DAY-5",16,20,80],["PLANT-2","ZONE F","09-12-2026","DAY-5",11,15,73],["PLANT-2","ZONE G","09-12-2026","DAY-5",20,20,100],["PLANT-1","ZONE B","10-12-2026","DAY-6",12,20,60],["PLANT-1","ZONE C","10-12-2026","DAY-6",0,20,0],["PLANT-1","ZONE E","10-12-2026","DAY-6",11,15,73],["PLANT-1","ZONE F","10-12-2026","DAY-6",11,15,73],["PLANT-2","ZONE B","10-12-2026","DAY-6",12,20,60],["PLANT-2","ZONE E","10-12-2026","DAY-6",11,15,73],["PLANT-2","ZONE F","10-12-2026","DAY-6",11,15,73],["PLANT-1","ZONE B","12-12-2026","DAY-1",16,20,80],["PLANT-1","ZONE D & J","12-12-2026","DAY-1",12,20,60],["PLANT-1","ZONE G","12-12-2026","DAY-1",12,20,60],["PLANT-1","ZONE H","12-12-2026","DAY-1",17,25,68],["PLANT-2","ZONE B","12-12-2026","DAY-1",16,20,80],["PLANT-2","ZONE G","12-12-2026","DAY-1",18,20,90],["PLANT-1","ZONE A","13-12-2026","DAY-2",6,10,60],["PLANT-1","ZONE B","13-12-2026","DAY-2",14,20,70],["PLANT-1","ZONE C","13-12-2026","DAY-2",12,20,60],["PLANT-1","ZONE F","13-12-2026","DAY-2",9,15,60],["PLANT-1","ZONE G","13-12-2026","DAY-2",14,20,70],["PLANT-2","ZONE A","13-12-2026","DAY-2",6,10,60],["PLANT-2","ZONE B","13-12-2026","DAY-2",14,20,70],["PLANT-2","ZONE F","13-12-2026","DAY-2",11,15,73],["PLANT-1","ZONE A","14-12-2026","DAY-3",8,10,80],["PLANT-1","ZONE B","14-12-2026","DAY-3",9,20,45],["PLANT-1","ZONE C","14-12-2026","DAY-3",12,20,60],["PLANT-1","ZONE E","14-12-2026","DAY-3",9,15,60],["PLANT-1","ZONE F","14-12-2026","DAY-3",11,15,73],["PLANT-1","ZONE H","14-12-2026","DAY-3",21,25,84],["PLANT-2","ZONE A","14-12-2026","DAY-3",8,10,80],["PLANT-2","ZONE E","14-12-2026","DAY-3",11,15,73],["PLANT-2","ZONE H","14-12-2026","DAY-3",21,25,84],["PLANT-1","ZONE B","15-12-2026","DAY-4",6,20,30],["PLANT-1","ZONE D & J","15-12-2026","DAY-4",12,20,60],["PLANT-1","ZONE E","15-12-2026","DAY-4",11,15,73],["PLANT-1","ZONE G","15-12-2026","DAY-4",16,20,80],["PLANT-1","ZONE H","15-12-2026","DAY-4",17,25,68],["PLANT-2","ZONE D & J","15-12-2026","DAY-4",16,20,80],["PLANT-2","ZONE E","15-12-2026","DAY-4",9,15,60],["PLANT-2","ZONE G","15-12-2026","DAY-4",16,20,80],["PLANT-2","ZONE H","15-12-2026","DAY-4",17,25,68],["PLANT-1","ZONE D & J","16-12-2026","DAY-5",14,20,70],["PLANT-1","ZONE F","16-12-2026","DAY-5",11,15,73],["PLANT-1","ZONE G","16-12-2026","DAY-5",14,20,70],["PLANT-1","ZONE H","16-12-2026","DAY-5",8,25,32],["PLANT-2","ZONE C","16-12-2026","DAY-5",14,20,70],["PLANT-2","ZONE D & J","16-12-2026","DAY-5",16,20,80],["PLANT-2","ZONE F","16-12-2026","DAY-5",11,15,73],["PLANT-2","ZONE G","16-12-2026","DAY-5",14,20,70],["PLANT-1","ZONE B","17-12-2026","DAY-6",12,20,60],["PLANT-1","ZONE C","17-12-2026","DAY-6",12,20,60],["PLANT-1","ZONE E","17-12-2026","DAY-6",11,15,73],["PLANT-1","ZONE F","17-12-2026","DAY-6",11,15,73],["PLANT-2","ZONE B","17-12-2026","DAY-6",12,20,60],["PLANT-2","ZONE C","17-12-2026","DAY-6",14,20,70],["PLANT-2","ZONE E","17-12-2026","DAY-6",11,15,73],["PLANT-2","ZONE F","17-12-2026","DAY-6",11,15,73],["PLANT-1","ZONE B","19-12-2026","DAY-1",16,20,80],["PLANT-1","ZONE C","19-12-2026","DAY-1",18,20,90],["PLANT-1","ZONE D & J","19-12-2026","DAY-1",9,20,45],["PLANT-1","ZONE G","19-12-2026","DAY-1",12,20,60],["PLANT-1","ZONE H","19-12-2026","DAY-1",17,25,68],["PLANT-2","ZONE B","19-12-2026","DAY-1",16,20,80],["PLANT-2","ZONE C","19-12-2026","DAY-1",12,20,60],["PLANT-2","ZONE G","19-12-2026","DAY-1",18,20,90],["PLANT-2","ZONE H","19-12-2026","DAY-1",15,25,60]];
+   These dates are final: any other rows for 01-24 Dec 2026 (e.g. old test rows in the sheet) are ignored. */
+const HISTORICAL_AUDITS = [["PLANT-1","ZONE A","01-12-2026","DAY-4",6,10,60],["PLANT-1","ZONE D & J","01-12-2026","DAY-4",12,20,60],["PLANT-1","ZONE E","01-12-2026","DAY-4",9,15,60],["PLANT-1","ZONE G","01-12-2026","DAY-4",16,20,80],["PLANT-1","ZONE H","01-12-2026","DAY-4",17,25,68],["PLANT-2","ZONE D & J","01-12-2026","DAY-4",16,20,80],["PLANT-2","ZONE E","01-12-2026","DAY-4",11,15,73],["PLANT-2","ZONE G","01-12-2026","DAY-4",16,20,80],["PLANT-2","ZONE H","01-12-2026","DAY-4",17,25,68],["PLANT-1","ZONE C","02-12-2026","DAY-5",14,20,70],["PLANT-1","ZONE D & J","02-12-2026","DAY-5",12,20,60],["PLANT-1","ZONE F","02-12-2026","DAY-5",11,15,73],["PLANT-1","ZONE G","02-12-2026","DAY-5",14,20,70],["PLANT-2","ZONE A","02-12-2026","DAY-5",3,10,30],["PLANT-2","ZONE B","02-12-2026","DAY-5",6,20,30],["PLANT-2","ZONE C","02-12-2026","DAY-5",16,20,80],["PLANT-2","ZONE F","02-12-2026","DAY-5",11,15,73],["PLANT-2","ZONE G","02-12-2026","DAY-5",14,20,70],["PLANT-2","ZONE H","02-12-2026","DAY-5",15,25,60],["PLANT-1","ZONE B","03-12-2026","DAY-6",12,20,60],["PLANT-1","ZONE C","03-12-2026","DAY-6",14,20,70],["PLANT-1","ZONE E","03-12-2026","DAY-6",11,15,73],["PLANT-2","ZONE C","03-12-2026","DAY-6",14,20,70],["PLANT-2","ZONE E","03-12-2026","DAY-6",11,15,73],["PLANT-1","ZONE B","05-12-2026","DAY-1",16,20,80],["PLANT-1","ZONE C","05-12-2026","DAY-1",14,20,70],["PLANT-1","ZONE E","05-12-2026","DAY-1",11,15,73],["PLANT-1","ZONE F","05-12-2026","DAY-1",11,15,73],["PLANT-1","ZONE G","05-12-2026","DAY-1",12,20,60],["PLANT-1","ZONE H","05-12-2026","DAY-1",12,25,48],["PLANT-2","ZONE B","05-12-2026","DAY-1",16,20,80],["PLANT-2","ZONE C","05-12-2026","DAY-1",14,20,70],["PLANT-2","ZONE D & J","05-12-2026","DAY-1",12,20,60],["PLANT-2","ZONE E","05-12-2026","DAY-1",3,15,20],["PLANT-2","ZONE F","05-12-2026","DAY-1",9,15,60],["PLANT-2","ZONE G","05-12-2026","DAY-1",18,20,90],["PLANT-2","ZONE H","05-12-2026","DAY-1",15,25,60],["PLANT-1","ZONE A","06-12-2026","DAY-2",6,10,60],["PLANT-1","ZONE B","06-12-2026","DAY-2",14,20,70],["PLANT-1","ZONE C","06-12-2026","DAY-2",3,20,15],["PLANT-1","ZONE F","06-12-2026","DAY-2",9,15,60],["PLANT-1","ZONE G","06-12-2026","DAY-2",14,20,70],["PLANT-2","ZONE A","06-12-2026","DAY-2",6,10,60],["PLANT-2","ZONE B","06-12-2026","DAY-2",14,20,70],["PLANT-2","ZONE F","06-12-2026","DAY-2",13,15,87],["PLANT-2","ZONE G","06-12-2026","DAY-2",16,20,80],["PLANT-1","ZONE B","07-12-2026","DAY-3",6,20,30],["PLANT-1","ZONE C","07-12-2026","DAY-3",9,20,45],["PLANT-1","ZONE E","07-12-2026","DAY-3",9,15,60],["PLANT-1","ZONE F","07-12-2026","DAY-3",11,15,73],["PLANT-1","ZONE H","07-12-2026","DAY-3",21,25,84],["PLANT-2","ZONE B","07-12-2026","DAY-3",12,20,60],["PLANT-2","ZONE C","07-12-2026","DAY-3",9,20,45],["PLANT-2","ZONE D & J","07-12-2026","DAY-3",12,20,60],["PLANT-2","ZONE E","07-12-2026","DAY-3",13,15,87],["PLANT-2","ZONE H","07-12-2026","DAY-3",21,25,84],["PLANT-1","ZONE A","08-12-2026","DAY-4",6,10,60],["PLANT-1","ZONE D & J","08-12-2026","DAY-4",12,20,60],["PLANT-1","ZONE E","08-12-2026","DAY-4",11,15,73],["PLANT-1","ZONE G","08-12-2026","DAY-4",14,20,70],["PLANT-1","ZONE H","08-12-2026","DAY-4",17,25,68],["PLANT-2","ZONE D & J","08-12-2026","DAY-4",14,20,70],["PLANT-2","ZONE E","08-12-2026","DAY-4",9,15,60],["PLANT-2","ZONE G","08-12-2026","DAY-4",16,20,80],["PLANT-2","ZONE H","08-12-2026","DAY-4",17,25,68],["PLANT-1","ZONE C","09-12-2026","DAY-5",12,20,60],["PLANT-1","ZONE D & J","09-12-2026","DAY-5",14,20,70],["PLANT-1","ZONE F","09-12-2026","DAY-5",11,15,73],["PLANT-1","ZONE G","09-12-2026","DAY-5",20,20,100],["PLANT-2","ZONE C","09-12-2026","DAY-5",14,20,70],["PLANT-2","ZONE D & J","09-12-2026","DAY-5",16,20,80],["PLANT-2","ZONE F","09-12-2026","DAY-5",11,15,73],["PLANT-2","ZONE G","09-12-2026","DAY-5",20,20,100],["PLANT-1","ZONE B","10-12-2026","DAY-6",12,20,60],["PLANT-1","ZONE C","10-12-2026","DAY-6",0,20,0],["PLANT-1","ZONE E","10-12-2026","DAY-6",11,15,73],["PLANT-1","ZONE F","10-12-2026","DAY-6",11,15,73],["PLANT-2","ZONE B","10-12-2026","DAY-6",12,20,60],["PLANT-2","ZONE E","10-12-2026","DAY-6",11,15,73],["PLANT-2","ZONE F","10-12-2026","DAY-6",11,15,73],["PLANT-1","ZONE B","12-12-2026","DAY-1",16,20,80],["PLANT-1","ZONE D & J","12-12-2026","DAY-1",12,20,60],["PLANT-1","ZONE G","12-12-2026","DAY-1",12,20,60],["PLANT-1","ZONE H","12-12-2026","DAY-1",17,25,68],["PLANT-2","ZONE B","12-12-2026","DAY-1",16,20,80],["PLANT-2","ZONE G","12-12-2026","DAY-1",18,20,90],["PLANT-1","ZONE A","13-12-2026","DAY-2",6,10,60],["PLANT-1","ZONE B","13-12-2026","DAY-2",14,20,70],["PLANT-1","ZONE C","13-12-2026","DAY-2",12,20,60],["PLANT-1","ZONE F","13-12-2026","DAY-2",9,15,60],["PLANT-1","ZONE G","13-12-2026","DAY-2",14,20,70],["PLANT-2","ZONE A","13-12-2026","DAY-2",6,10,60],["PLANT-2","ZONE B","13-12-2026","DAY-2",14,20,70],["PLANT-2","ZONE F","13-12-2026","DAY-2",11,15,73],["PLANT-1","ZONE A","14-12-2026","DAY-3",8,10,80],["PLANT-1","ZONE B","14-12-2026","DAY-3",9,20,45],["PLANT-1","ZONE C","14-12-2026","DAY-3",12,20,60],["PLANT-1","ZONE E","14-12-2026","DAY-3",9,15,60],["PLANT-1","ZONE F","14-12-2026","DAY-3",11,15,73],["PLANT-1","ZONE H","14-12-2026","DAY-3",21,25,84],["PLANT-2","ZONE A","14-12-2026","DAY-3",8,10,80],["PLANT-2","ZONE E","14-12-2026","DAY-3",11,15,73],["PLANT-2","ZONE H","14-12-2026","DAY-3",21,25,84],["PLANT-1","ZONE B","15-12-2026","DAY-4",6,20,30],["PLANT-1","ZONE D & J","15-12-2026","DAY-4",12,20,60],["PLANT-1","ZONE E","15-12-2026","DAY-4",11,15,73],["PLANT-1","ZONE G","15-12-2026","DAY-4",16,20,80],["PLANT-1","ZONE H","15-12-2026","DAY-4",17,25,68],["PLANT-2","ZONE D & J","15-12-2026","DAY-4",16,20,80],["PLANT-2","ZONE E","15-12-2026","DAY-4",9,15,60],["PLANT-2","ZONE G","15-12-2026","DAY-4",16,20,80],["PLANT-2","ZONE H","15-12-2026","DAY-4",17,25,68],["PLANT-1","ZONE D & J","16-12-2026","DAY-5",14,20,70],["PLANT-1","ZONE F","16-12-2026","DAY-5",11,15,73],["PLANT-1","ZONE G","16-12-2026","DAY-5",14,20,70],["PLANT-1","ZONE H","16-12-2026","DAY-5",8,25,32],["PLANT-2","ZONE C","16-12-2026","DAY-5",14,20,70],["PLANT-2","ZONE D & J","16-12-2026","DAY-5",16,20,80],["PLANT-2","ZONE F","16-12-2026","DAY-5",11,15,73],["PLANT-2","ZONE G","16-12-2026","DAY-5",14,20,70],["PLANT-1","ZONE B","17-12-2026","DAY-6",12,20,60],["PLANT-1","ZONE C","17-12-2026","DAY-6",12,20,60],["PLANT-1","ZONE E","17-12-2026","DAY-6",11,15,73],["PLANT-1","ZONE F","17-12-2026","DAY-6",11,15,73],["PLANT-2","ZONE B","17-12-2026","DAY-6",12,20,60],["PLANT-2","ZONE C","17-12-2026","DAY-6",14,20,70],["PLANT-2","ZONE E","17-12-2026","DAY-6",11,15,73],["PLANT-2","ZONE F","17-12-2026","DAY-6",11,15,73],["PLANT-1","ZONE B","19-12-2026","DAY-1",16,20,80],["PLANT-1","ZONE C","19-12-2026","DAY-1",18,20,90],["PLANT-1","ZONE D & J","19-12-2026","DAY-1",9,20,45],["PLANT-1","ZONE G","19-12-2026","DAY-1",12,20,60],["PLANT-1","ZONE H","19-12-2026","DAY-1",17,25,68],["PLANT-2","ZONE B","19-12-2026","DAY-1",16,20,80],["PLANT-2","ZONE C","19-12-2026","DAY-1",12,20,60],["PLANT-2","ZONE G","19-12-2026","DAY-1",18,20,90],["PLANT-2","ZONE H","19-12-2026","DAY-1",15,25,60],["PLANT-1","ZONE A","20-12-2026","DAY-2",6,10,60],["PLANT-1","ZONE B","20-12-2026","DAY-2",14,20,70],["PLANT-1","ZONE C","20-12-2026","DAY-2",12,20,60],["PLANT-1","ZONE F","20-12-2026","DAY-2",9,15,60],["PLANT-1","ZONE G","20-12-2026","DAY-2",16,20,80],["PLANT-2","ZONE A","20-12-2026","DAY-2",6,10,60],["PLANT-2","ZONE B","20-12-2026","DAY-2",14,20,70],["PLANT-2","ZONE C","20-12-2026","DAY-2",16,20,80],["PLANT-2","ZONE D & J","20-12-2026","DAY-2",11,20,55],["PLANT-2","ZONE E","20-12-2026","DAY-2",11,15,73],["PLANT-2","ZONE F","20-12-2026","DAY-2",11,15,73],["PLANT-2","ZONE G","20-12-2026","DAY-2",16,20,80],["PLANT-1","ZONE D & J","22-12-2026","DAY-4",12,20,60],["PLANT-1","ZONE G","22-12-2026","DAY-4",16,20,80],["PLANT-1","ZONE H","22-12-2026","DAY-4",17,25,68],["PLANT-2","ZONE A","22-12-2026","DAY-4",6,10,60],["PLANT-2","ZONE B","22-12-2026","DAY-4",12,20,60],["PLANT-2","ZONE C","22-12-2026","DAY-4",12,20,60],["PLANT-2","ZONE D & J","22-12-2026","DAY-4",16,20,80],["PLANT-2","ZONE G","22-12-2026","DAY-4",16,20,80],["PLANT-2","ZONE H","22-12-2026","DAY-4",17,25,68],["PLANT-1","ZONE C","23-12-2026","DAY-5",12,20,60],["PLANT-1","ZONE D & J","23-12-2026","DAY-5",12,20,60],["PLANT-1","ZONE F","23-12-2026","DAY-5",11,15,73],["PLANT-1","ZONE G","23-12-2026","DAY-5",14,20,70],["PLANT-2","ZONE A","23-12-2026","DAY-5",6,10,60],["PLANT-2","ZONE B","23-12-2026","DAY-5",16,20,80],["PLANT-2","ZONE C","23-12-2026","DAY-5",16,20,80],["PLANT-2","ZONE D & J","23-12-2026","DAY-5",12,20,60],["PLANT-2","ZONE F","23-12-2026","DAY-5",11,15,73],["PLANT-2","ZONE G","23-12-2026","DAY-5",14,20,70],["PLANT-1","ZONE B","24-12-2026","DAY-6",12,20,60],["PLANT-1","ZONE C","24-12-2026","DAY-6",9,20,45],["PLANT-1","ZONE E","24-12-2026","DAY-6",11,15,73],["PLANT-1","ZONE F","24-12-2026","DAY-6",11,15,73],["PLANT-2","ZONE B","24-12-2026","DAY-6",14,20,70],["PLANT-2","ZONE E","24-12-2026","DAY-6",11,15,73],["PLANT-2","ZONE F","24-12-2026","DAY-6",11,15,73]];
 const HISTORY_FROM = "01-12-2026";
-const HISTORY_TO = "19-12-2026";
+const HISTORY_TO = "24-12-2026";
 const HISTORICAL_RECORDS = HISTORICAL_AUDITS.map(r => {
   const [dd, mm, yy] = r[2].split("-").map(Number);
   const who = scheduledPosition(r[1], new Date(yy, mm - 1, dd).getTime());
@@ -2601,104 +2570,11 @@ function closePhotoGallery() {
   closePhotoLightbox();
 }
 
-/* ---- photo images: Drive thumbnail first; if Drive sharing is blocked, the Google script sends the photo ---- */
-const photoDataCache = {};          // fileId -> data URL
-const photoWaiters = {};            // fileId -> [callbacks]
-let photoDriveBlocked = false;
-let photoQueue = [], photoActive = 0;
-function fetchPhotoViaScript(id, cb) {
-  if (photoDataCache[id]) { cb(photoDataCache[id]); return; }
-  if (photoWaiters[id]) { photoWaiters[id].push(cb); return; }
-  photoWaiters[id] = [cb];
-  photoQueue.push(id);
-  pumpPhotoQueue();
-}
-function pumpPhotoQueue() {
-  while (photoActive < 4 && photoQueue.length) {
-    const id = photoQueue.shift();
-    photoActive++;
-    scriptCall({ action: "photo_get", id })
-      .then(r => (r && r.ok && r.data) ? `data:${r.mime || "image/jpeg"};base64,${r.data}` : "")
-      .catch(() => "")
-      .then(url => {
-        photoActive--;
-        if (url) photoDataCache[id] = url;
-        (photoWaiters[id] || []).forEach(f => f(url));
-        delete photoWaiters[id];
-        pumpPhotoQueue();
-      });
-  }
-}
-function photoImgFallback(img) {
-  const id = img.dataset.id;
-  if (!id || img.dataset.fallback) { img.classList.add("pg-broken"); return; }
-  img.dataset.fallback = "1";
-  photoDriveBlocked = true;
-  img.classList.add("pg-loading");
-  fetchPhotoViaScript(id, url => {
-    img.classList.remove("pg-loading");
-    if (url) img.src = url; else img.classList.add("pg-broken");
-  });
-}
-function photoImgTag(id, w, alt, cls) {
-  const cached = photoDataCache[id];
-  const src = cached || (photoDriveBlocked ? "" : photoThumbUrl(id, w));
-  const tag = `<img class="${cls || ""}" data-id="${escapeHtml(id)}" ${src ? `src="${src}"` : ""} alt="${escapeHtml(alt)}" onerror="photoImgFallback(this)" />`;
-  if (!src) setTimeout(() => document.querySelectorAll(`img[data-id="${CSS.escape(id)}"]:not([src])`).forEach(photoImgFallback), 0);
-  return tag;
-}
-
-/* ---- gallery state: one section (zone) at a time, photos grouped by date ---- */
-let pgZone = null;
-let pgWeekRows = [];
-let pgLb = { list: [], idx: 0 };
-
-function pgPhotoCaption(r) {
-  const d = new Date(parseAuditDateToMs(r.date));
-  return { day: `${WD_SHORT[d.getDay()]} ${fmtDM(d)}`, who: pgWho(r) };
-}
-function pgWho(r) {
-  const a = String(r.auditor || "").trim(), p = String(r.position || "").trim();
-  if (a && p && a.toUpperCase() !== p.toUpperCase()) return `${a} (${p})`;
-  return a || p || "—";
-}
-function pgZonesWithPhotos() { return ZONES_LIST.filter(z => pgWeekRows.some(r => r.zone === z)); }
-function pgGo(step) {
-  const zs = pgZonesWithPhotos();
-  if (!zs.length) return;
-  let i = zs.indexOf(pgZone);
-  i = i < 0 ? 0 : (i + step + zs.length) % zs.length;
-  pgZone = zs[i];
-  renderPhotoGallery();
-}
-function pgPick(z) { pgZone = z; renderPhotoGallery(); }
-
-function openPhotoLightbox(i) {
-  pgLb.idx = i;
-  showLightboxPhoto();
+function openPhotoLightbox(id, cap) {
+  document.getElementById("pgLightboxImg").src = photoThumbUrl(id, 1600);
+  document.getElementById("pgLightboxCap").textContent = cap;
+  document.getElementById("pgLightboxOpen").href = `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`;
   document.getElementById("pgLightbox").classList.add("open");
-}
-function showLightboxPhoto() {
-  const r = pgLb.list[pgLb.idx];
-  if (!r) return;
-  const c = pgPhotoCaption(r);
-  const img = document.getElementById("pgLightboxImg");
-  img.removeAttribute("data-fallback");
-  img.classList.remove("pg-broken");
-  img.dataset.id = r.fileId;
-  img.onerror = () => photoImgFallback(img);
-  if (photoDataCache[r.fileId]) img.src = photoDataCache[r.fileId];
-  else if (photoDriveBlocked) { img.removeAttribute("src"); photoImgFallback(img); }
-  else img.src = photoThumbUrl(r.fileId, 1600);
-  document.getElementById("pgLightboxCap").textContent = `${r.zone} • ${c.day} • 👤 ${c.who}   (${pgLb.idx + 1} / ${pgLb.list.length})`;
-  document.getElementById("pgPrevPhoto").style.visibility = pgLb.list.length > 1 ? "visible" : "hidden";
-  document.getElementById("pgNextPhoto").style.visibility = pgLb.list.length > 1 ? "visible" : "hidden";
-}
-function stepLightbox(step, ev) {
-  if (ev) ev.stopPropagation();
-  if (!pgLb.list.length) return;
-  pgLb.idx = (pgLb.idx + step + pgLb.list.length) % pgLb.list.length;
-  showLightboxPhoto();
 }
 function closePhotoLightbox() {
   const lb = document.getElementById("pgLightbox");
@@ -2712,7 +2588,7 @@ function renderPhotoGallery() {
   const weekEndMs = addDays(new Date(weekStartMs), 7).getTime();
   const plantTitle = activePlant === "PLANT-1" ? "Plant 1" : "Plant 2";
   document.getElementById("pgTitle").innerHTML =
-    `📷 ${escapeHtml(plantTitle)} — ${escapeHtml(weekLabelText(weekStartMs))} <small>${escapeHtml(weekRangeText(weekStartMs))} • section-wise photos</small>`;
+    `📷 ${escapeHtml(plantTitle)} — ${escapeHtml(weekLabelText(weekStartMs))} <small>${escapeHtml(weekRangeText(weekStartMs))} • zone-wise photos</small>`;
 
   if (photoLoadState === "loading") { body.innerHTML = `<div class="zm-empty">Loading photos…</div>`; return; }
   if (photoLoadState === "error") { body.innerHTML = `<div class="zm-empty">Could not load photos. Check internet / sheet sharing, then press ↻.</div>`; return; }
@@ -2721,64 +2597,36 @@ function renderPhotoGallery() {
     return;
   }
 
-  pgWeekRows = photoRows.filter(r => {
+  const rows = photoRows.filter(r => {
     if (r.plantCode !== activePlant) return false;
     const ms = parseAuditDateToMs(r.date);
     return ms >= weekStartMs && ms < weekEndMs;
   }).sort((a, b) => parseAuditDateToMs(a.date) - parseAuditDateToMs(b.date));
 
-  if (!pgWeekRows.length) { body.innerHTML = `<div class="zm-empty">No photos for ${escapeHtml(plantTitle)} in this week.</div>`; return; }
-  const zs = pgZonesWithPhotos();
-  if (!zs.includes(pgZone)) pgZone = zs[0];
+  if (!rows.length) { body.innerHTML = `<div class="zm-empty">No photos for ${escapeHtml(plantTitle)} in this week.</div>`; return; }
 
-  const chips = ZONES_LIST.map(z => {
-    const n = pgWeekRows.filter(r => r.zone === z).length;
+  body.innerHTML = ZONES_LIST.map(z => {
+    const list = rows.filter(r => r.zone === z);
+    if (!list.length) return "";
     const col = ZONE_COLORS[z] || "#0284c7";
-    return `<button type="button" class="pg-chip${z === pgZone ? " on" : ""}" ${n ? `onclick="pgPick('${z}')"` : "disabled"} style="--zc:${col}" title="${escapeHtml(ZONE_DISPLAY_NAMES[z] || z)}">
-      ${escapeHtml(z.replace("ZONE ", ""))}<b>${n}</b></button>`;
-  }).join("");
-
-  const list = pgWeekRows.filter(r => r.zone === pgZone);
-  pgLb.list = list;
-  const col = ZONE_COLORS[pgZone] || "#0284c7";
-  const zi = zs.indexOf(pgZone);
-  const byDate = [];
-  list.forEach((r, i) => {
-    let g = byDate.find(x => x.date === r.date);
-    if (!g) { g = { date: r.date, items: [] }; byDate.push(g); }
-    g.items.push({ r, i });
-  });
-  const groups = byDate.map(g => {
-    const c = pgPhotoCaption(g.items[0].r);
-    const whos = [...new Set(g.items.map(x => pgWho(x.r)))];
-    const thumbs = g.items.map(({ r, i }) => `
-      <button type="button" class="pg-thumb" onclick="openPhotoLightbox(${i})" title="View photo">
-        ${photoImgTag(r.fileId, 240, `${pgZone} ${c.day}`)}
-      </button>`).join("");
+    const thumbs = list.map(r => {
+      const d = new Date(parseAuditDateToMs(r.date));
+      const cap = `${z} • ${fmtDM(d)} ${WD_SHORT[d.getDay()]}${r.position ? " • " + r.position : ""}`;
+      return `
+        <figure class="pg-item" onclick="openPhotoLightbox('${escapeHtml(r.fileId)}','${escapeHtml(cap).replace(/'/g, "&#39;")}')">
+          <img loading="lazy" src="${photoThumbUrl(r.fileId, 400)}" alt="${escapeHtml(cap)}" />
+          <figcaption>${escapeHtml(fmtDM(d))} • ${escapeHtml(WD_SHORT[d.getDay()])}${r.position ? " • " + escapeHtml(r.position) : ""}</figcaption>
+        </figure>`;
+    }).join("");
     return `
-      <div class="pg-day">
-        <div class="pg-day-head"><span class="pg-day-date">📅 ${escapeHtml(c.day)}</span>
-          <span class="pg-day-who">👤 ${whos.map(escapeHtml).join(", ")}</span>
-          <span class="pg-day-n">${g.items.length} photo${g.items.length > 1 ? "s" : ""}</span></div>
-        <div class="pg-thumbs">${thumbs}</div>
+      <div class="pg-zone">
+        <div class="pg-zone-head" style="border-left:6px solid ${col};">${escapeHtml(z)} <small>${escapeHtml(ZONE_DISPLAY_NAMES[z] || "")} • ${list.length} photo${list.length > 1 ? "s" : ""}</small></div>
+        <div class="pg-grid">${thumbs}</div>
       </div>`;
   }).join("");
-
-  body.innerHTML = `
-    <div class="pg-nav">
-      <button type="button" class="pg-arrow" onclick="pgGo(-1)" ${zs.length > 1 ? "" : "disabled"} aria-label="Previous section">◀</button>
-      <div class="pg-chips">${chips}</div>
-      <button type="button" class="pg-arrow" onclick="pgGo(1)" ${zs.length > 1 ? "" : "disabled"} aria-label="Next section">▶</button>
-    </div>
-    <div class="pg-zone-head" style="border-left:6px solid ${col};">${escapeHtml(pgZone)}
-      <small>${escapeHtml(ZONE_DISPLAY_NAMES[pgZone] || "")} • ${list.length} photo${list.length > 1 ? "s" : ""} • section ${zi + 1} of ${zs.length}</small></div>
-    ${groups}`;
 }
 
 document.addEventListener("keydown", e => {
-  const lbOpen = document.getElementById("pgLightbox") && document.getElementById("pgLightbox").classList.contains("open");
-  if (lbOpen && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { stepLightbox(e.key === "ArrowLeft" ? -1 : 1); return; }
-  if (!lbOpen && photoOpen && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { pgGo(e.key === "ArrowLeft" ? -1 : 1); return; }
   if (e.key !== "Escape") return;
   ["profileModal", "adminLoginModal", "printModal"].forEach(id => { const m = document.getElementById(id); if (m) m.classList.remove("open"); });
   const lb = document.getElementById("pgLightbox");
